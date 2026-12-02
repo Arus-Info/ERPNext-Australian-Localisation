@@ -283,16 +283,10 @@ BAI2_FIELDS = {
 ABN_GUID_FIELDS = {
 	("Supplier", "Customer"): [
 		{
-			"fieldname": "section_break_abn",
-			"label": "ABN Information",
-			"fieldtype": "Section Break",
-			"insert_after": "tax_withholding_group",
-		},
-		{
 			"fieldname": "is_verify_abn",
 			"label": "Verify ABN",
 			"fieldtype": "Check",
-			"insert_after": "section_break_abn",
+			"insert_after": "tax_id",
 		},
 		{
 			"fieldname": "entity_name",
@@ -300,6 +294,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "is_verify_abn",
 			"read_only": 1,
+			"depends_on": "eval:doc.is_verify_abn",
 		},
 		{
 			"fieldname": "abn_status",
@@ -307,6 +302,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "entity_name",
 			"read_only": 1,
+			"depends_on": "eval:doc.is_verify_abn",
 		},
 		{
 			"fieldname": "abn_effective_from",
@@ -314,18 +310,15 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "abn_status",
 			"read_only": 1,
-		},
-		{
-			"fieldname": "column_break_abn",
-			"fieldtype": "Column Break",
-			"insert_after": "abn_effective_from",
+			"depends_on": "eval:doc.is_verify_abn",
 		},
 		{
 			"fieldname": "address_postcode",
 			"label": "Address Postcode",
 			"fieldtype": "Data",
-			"insert_after": "column_break_abn",
+			"insert_after": "abn_effective_from",
 			"read_only": 1,
+			"depends_on": "eval:doc.is_verify_abn",
 		},
 		{
 			"fieldname": "address_state",
@@ -333,6 +326,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "address_postcode",
 			"read_only": 1,
+			"depends_on": "eval:doc.is_verify_abn",
 		},
 		{
 			"fieldname": "business_name",
@@ -340,6 +334,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "address_state",
 			"read_only": 1,
+			"depends_on": "eval:doc.is_verify_abn",
 		},
 	],
 }
