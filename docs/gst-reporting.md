@@ -25,35 +25,6 @@ and exchange differences can change the outstanding amount without being cash.
 
 ## What is automatic
 
-### Import opening invoices with their GST breakdown
-
-In ERPNext's **Opening Invoice Creation Tool**, enter the existing invoice rows
-and choose **Create Invoices with GST** for an enabled Australian company.
-The review dialog copies each opening amount and asks for the original invoice
-date, private PDF, historical GST basis and BAS breakdown. The breakdown describes
-the balance being imported, including any part already reported; it is not a
-second entry of the original sale. Review explicit zero GST where appropriate.
-
-Choose **Create and Submit** after reviewing every row. One transaction creates
-the native invoices and submitted opening GST evidence together. A failure rolls
-back the whole batch. The invoice uses the native original invoice number, its
-opening posting date and midnight posting time; the original date is preserved
-in its description and remarks (and supplier bill date for purchases). PDFs are
-attached to invoices; evidence references the same files. Migration notifications
-are muted only during this action. Existing attachments on other documents are
-retained. Duplicate invoice numbers or evidence references are rejected.
-
-The combined action requires the native tool's write permission, invoice and
-evidence creation/submission rights, and Accounts Manager approval. It supports
-AUD sales and purchase openings. Review foreign-currency openings separately with
-their conversion evidence. The original native importer remains available.
-
-These review inputs are transient dialog fields. **No stored fields, Custom Field
-records, DocTypes or schema migration are added by this import extension.** The
-result is held in the existing invoice, File and AU GST Reporting Evidence records.
-
-### Ordinary transactions
-
 The calculation reads submitted Sales and Purchase Invoices, their AU tax
 classifications, Payment Entry allocations, identifiable invoice settlements in
 Journal Entries, and payments embedded in invoices. It retains the actual
