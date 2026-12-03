@@ -10,7 +10,6 @@ def execute():
 		{("Supplier", "Customer"): [{"fieldname": "section_break_abn"}, {"fieldname": "column_break_abn"}]}
 	)
 
-
 	frappe.db.delete(
 		"Property Setter",
 		{"doc_type": ("in", ["Supplier", "Customer"]), "property": "field_order"},
