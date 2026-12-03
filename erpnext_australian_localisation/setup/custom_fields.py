@@ -287,6 +287,7 @@ ABN_GUID_FIELDS = {
 			"label": "Verify ABN",
 			"fieldtype": "Check",
 			"insert_after": "tax_id",
+			"module": "ERPNext Australian Localisation",
 		},
 		{
 			"fieldname": "entity_name",
@@ -294,7 +295,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "is_verify_abn",
 			"read_only": 1,
-			"depends_on": "eval:doc.is_verify_abn",
+			"module": "ERPNext Australian Localisation",
 		},
 		{
 			"fieldname": "abn_status",
@@ -302,7 +303,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "entity_name",
 			"read_only": 1,
-			"depends_on": "eval:doc.is_verify_abn",
+			"module": "ERPNext Australian Localisation",
 		},
 		{
 			"fieldname": "abn_effective_from",
@@ -310,7 +311,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "abn_status",
 			"read_only": 1,
-			"depends_on": "eval:doc.is_verify_abn",
+			"module": "ERPNext Australian Localisation",
 		},
 		{
 			"fieldname": "address_postcode",
@@ -318,7 +319,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "abn_effective_from",
 			"read_only": 1,
-			"depends_on": "eval:doc.is_verify_abn",
+			"module": "ERPNext Australian Localisation",
 		},
 		{
 			"fieldname": "address_state",
@@ -326,7 +327,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "address_postcode",
 			"read_only": 1,
-			"depends_on": "eval:doc.is_verify_abn",
+			"module": "ERPNext Australian Localisation",
 		},
 		{
 			"fieldname": "business_name",
@@ -334,7 +335,7 @@ ABN_GUID_FIELDS = {
 			"fieldtype": "Data",
 			"insert_after": "address_state",
 			"read_only": 1,
-			"depends_on": "eval:doc.is_verify_abn",
+			"module": "ERPNext Australian Localisation",
 		},
 	],
 }
