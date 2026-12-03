@@ -56,6 +56,7 @@ before_tests = "erpnext_australian_localisation.tests.before_tests"
 # page_js = {"page" : "public/js/file.js"}
 
 doctype_js = {
+	"Opening Invoice Creation Tool": "public/js/opening_invoice_creation_tool.js",
 	"Bank Account": "public/js/bank_account.js",
 	"Item": "public/js/item.js",
 	"Sales Invoice": "public/js/setup_input_taxed_sales.js",
