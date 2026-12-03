@@ -3,10 +3,15 @@
 This fork preserves the Arus version-16 workflows for companies that opt in.
 Select **Enable Australian Localisation** on an Australian Company. New companies start with the switch off.
 In **AU Localisation Settings**, choose Monthly or Quarterly and Full or Simpler BAS for each enabled company.
-The upstream calculation uses invoice and ledger posting dates. Cash-basis reporting is a separate future change.
+Choose **Cash** or **Non-cash** in the company's dated GST Basis Periods. Both
+Full and Simpler BAS use the same payment-aware GST calculation. Opening tax
+positions and special adjustments use reviewed reporting evidence without
+posting to the ledger. See the [GST reporting guide](docs/gst-reporting.md).
 
 The schema matches [Arus version-16](https://github.com/Arus-Info/ERPNext-Australian-Localisation/tree/922dfd861fe48d03af19293ceea5277f68d7cb03)
-with one additional Company checkbox.
+with the Company opt-in checkbox and the reviewed
+[GST schema additions](docs/gst-schema.md). Existing reports retain their figures;
+upgrades do not infer a company's legal GST election.
 
 The ERPNext Australian Localisation app will install the necessary localisation functionalities for Australian business in ERPNext. This app works in line with the Australian Chart of Accounts. The features of this app are as follows:
 
@@ -49,7 +54,7 @@ bench --site YOUR_SITE install-app erpnext_australian_localisation
   - Estimated Purchase for Private Use recording to report in G15 BAS Label
   - Adjustments for Sales and Purchase to report in G7 and G18 BAS Labels
 - ### Simpler BAS Reporting Method:
-  - Sales amounts are reported in G1 based on GL Entries.
+  - G1, 1A and 1B use the same company-basis calculation as Full BAS.
 - The final 1A and 1B label amounts will be reported to arrive at the amount business needs to pay the ATO or the amount ATO will refund the business
 - BAS reports can be generated Monthly / Quarterly
 - BAS reports (detailed information with transactional document number) can be printed in PDF format

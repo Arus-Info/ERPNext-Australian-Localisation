@@ -10,8 +10,11 @@ from erpnext_australian_localisation.setup.install_fixtures import (
 
 
 def after_install():
+	from erpnext_australian_localisation.patches.add_gst_basis_reporting import execute
+
 	initial_setup()
 	create_default_records()
+	execute()
 	initial_company_setup()
 
 

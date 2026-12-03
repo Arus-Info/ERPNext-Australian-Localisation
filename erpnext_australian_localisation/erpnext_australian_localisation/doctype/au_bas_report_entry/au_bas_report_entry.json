@@ -17,7 +17,15 @@
   "gst_pay_amount",
   "column_break_wfig",
   "gst_offset_basis",
-  "gst_offset_amount"
+  "gst_offset_amount",
+  "settlement_type",
+  "settlement_name",
+  "evidence",
+  "attribution_reason",
+  "allocated_amount",
+  "source_currency",
+  "conversion_rate",
+  "event_key"
  ],
  "fields": [
   {
@@ -101,6 +109,53 @@
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "GST to Offset - Amount"
+  },
+  {
+   "fieldname": "settlement_type",
+   "fieldtype": "Link",
+   "label": "Settlement Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "settlement_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Settlement",
+   "options": "settlement_type"
+  },
+  {
+   "fieldname": "evidence",
+   "fieldtype": "Link",
+   "label": "Reporting Evidence",
+   "options": "AU GST Reporting Evidence"
+  },
+  {
+   "fieldname": "attribution_reason",
+   "fieldtype": "Small Text",
+   "label": "Attribution Reason"
+  },
+  {
+   "fieldname": "allocated_amount",
+   "fieldtype": "Currency",
+   "label": "Allocated Amount",
+   "options": "source_currency"
+  },
+  {
+   "fieldname": "source_currency",
+   "fieldtype": "Link",
+   "label": "Source Currency",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "conversion_rate",
+   "fieldtype": "Float",
+   "label": "AUD Conversion Rate",
+   "precision": "9"
+  },
+  {
+   "fieldname": "event_key",
+   "fieldtype": "Data",
+   "label": "Event Key",
+   "hidden": 1
   }
  ],
  "grid_page_length": 50,

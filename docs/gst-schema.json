@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "extended_doctypes": {
+    "erpnext_australian_localisation/erpnext_australian_localisation/doctype/au_localisation_settings/au_localisation_settings.json": [
+      [
+        "gst_basis_section",
+        "Section Break",
+        null
+      ],
+      [
+        "gst_basis_periods",
+        "Table",
+        "AU GST Basis Period"
+      ]
+    ],
+    "erpnext_australian_localisation/erpnext_australian_localisation/doctype/au_bas_report/au_bas_report.json": [
+      [
+        "gst_basis",
+        "Select",
+        "\nCash\nNon-cash"
+      ],
+      [
+        "gst_basis_effective_from",
+        "Date",
+        null
+      ],
+      [
+        "calculation_version",
+        "Data",
+        null
+      ],
+      [
+        "source_fingerprint",
+        "Data",
+        null
+      ],
+      [
+        "calculation_issues",
+        "Long Text",
+        null
+      ],
+      [
+        "7a",
+        "Currency",
+        null
+      ],
+      [
+        "7a_details",
+        "Table",
+        "AU BAS Report Entry"
+      ],
+      [
+        "g15_details",
+        "Table",
+        "AU BAS Report Entry"
+      ],
+      [
+        "g7_details",
+        "Table",
+        "AU BAS Report Entry"
+      ],
+      [
+        "g18_details",
+        "Table",
+        "AU BAS Report Entry"
+      ]
+    ],
+    "erpnext_australian_localisation/erpnext_australian_localisation/doctype/au_bas_report_entry/au_bas_report_entry.json": [
+      [
+        "settlement_type",
+        "Link",
+        "DocType"
+      ],
+      [
+        "settlement_name",
+        "Dynamic Link",
+        "settlement_type"
+      ],
+      [
+        "evidence",
+        "Link",
+        "AU GST Reporting Evidence"
+      ],
+      [
+        "attribution_reason",
+        "Small Text",
+        null
+      ],
+      [
+        "allocated_amount",
+        "Currency",
+        "source_currency"
+      ],
+      [
+        "source_currency",
+        "Link",
+        "Currency"
+      ],
+      [
+        "conversion_rate",
+        "Float",
+        null
+      ],
+      [
+        "event_key",
+        "Data",
+        null
+      ]
+    ]
+  },
+  "new_doctypes": {
+    "erpnext_australian_localisation/erpnext_australian_localisation/doctype/au_gst_basis_period/au_gst_basis_period.json": [
+      "AU GST Basis Period",
+      0,
+      1,
+      [
+        [
+          "company",
+          "Link",
+          "Company"
+        ],
+        [
+          "effective_from",
+          "Date",
+          null
+        ],
+        [
+          "gst_basis",
+          "Select",
+          "Cash\nNon-cash"
+        ]
+      ]
+    ],
+    "erpnext_australian_localisation/erpnext_australian_localisation/doctype/au_gst_reporting_evidence/au_gst_reporting_evidence.json": [
+      "AU GST Reporting Evidence",
+      0,
+      0,
+      [
+        [
+          "company",
+          "Link",
+          "Company"
+        ],
+        [
+          "evidence_type",
+          "Select",
+          "Opening tax position\nImport GST\nTax adjustment"
+        ],
+        [
+          "event_kind",
+          "Select",
+          "Source classification\nAdditional adjustment\nPeriod override"
+        ],
+        [
+          "effective_date",
+          "Date",
+          null
+        ],
+        [
+          "source_section",
+          "Section Break",
+          null
+        ],
+        [
+          "source_type",
+          "Link",
+          "DocType"
+        ],
+        [
+          "source_name",
+          "Dynamic Link",
+          "source_type"
+        ],
+        [
+          "source_gross_amount",
+          "Currency",
+          "AUD"
+        ],
+        [
+          "prior_gst_basis",
+          "Select",
+          "\nCash\nNon-cash"
+        ],
+        [
+          "settlement_type",
+          "Link",
+          "DocType"
+        ],
+        [
+          "settlement_name",
+          "Dynamic Link",
+          "settlement_type"
+        ],
+        [
+          "external_reference",
+          "Data",
+          null
+        ],
+        [
+          "source_currency",
+          "Link",
+          "Currency"
+        ],
+        [
+          "conversion_rate",
+          "Float",
+          null
+        ],
+        [
+          "evidence_section",
+          "Section Break",
+          null
+        ],
+        [
+          "explanation",
+          "Small Text",
+          null
+        ],
+        [
+          "evidence_attachment",
+          "Attach",
+          null
+        ],
+        [
+          "lines",
+          "Table",
+          "AU GST Reporting Evidence Line"
+        ],
+        [
+          "amended_from",
+          "Link",
+          "AU GST Reporting Evidence"
+        ]
+      ]
+    ],
+    "erpnext_australian_localisation/erpnext_australian_localisation/doctype/au_gst_reporting_evidence_line/au_gst_reporting_evidence_line.json": [
+      "AU GST Reporting Evidence Line",
+      0,
+      1,
+      [
+        [
+          "bas_label",
+          "Link",
+          "AU BAS Label"
+        ],
+        [
+          "amount",
+          "Currency",
+          "AUD"
+        ],
+        [
+          "previously_attributed_amount",
+          "Currency",
+          "AUD"
+        ],
+        [
+          "tax_code",
+          "Link",
+          "AU Tax Code"
+        ],
+        [
+          "account",
+          "Link",
+          "Account"
+        ]
+      ]
+    ]
+  },
+  "property_changes": {
+    "erpnext_australian_localisation/erpnext_australian_localisation/doctype/au_bas_report/au_bas_report.json": {
+      "g7": {
+        "read_only": 1
+      },
+      "g18": {
+        "read_only": 1
+      }
+    }
+  }
+}

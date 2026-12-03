@@ -1,8 +1,5 @@
 # Copyright (c) 2025, frappe.dev@arus.co.in and contributors
-# For license information, please see license.txt
-
-import math
-from datetime import datetime, timezone
+# For license information, see license.txt
 
 import frappe
 from frappe import _
@@ -15,239 +12,78 @@ from erpnext_australian_localisation.overrides.company import require_enabled
 class AUBASReport(Document):
 	def validate(self):
 		require_enabled(self.company)
+		if getdate(self.start_date) > getdate(self.end_date):
+			frappe.throw(_("The BAS end date must not precede its start date."))
+		if self.docstatus == 0 and self.reporting_status == "Validated":
+			from erpnext_australian_localisation.gst.reporting import check_current_calculation
+
+			check_current_calculation(self)
 
 	def before_submit(self):
+		from erpnext_australian_localisation.gst.reporting import check_current_calculation
+
 		if self.reporting_status != "Validated":
 			frappe.throw(_("Only BAS Report at Validated state can be submitted"))
+		check_current_calculation(self)
 
 	def before_insert(self):
 		require_enabled(self.company)
-		this_year = frappe.get_list(
+		if frappe.db.exists(
 			"AU BAS Report",
-			filters=[
-				["name", "like", "BAS-" + str(getdate(self.start_date).year) + "%"],
-				["company", "=", self.company],
-			],
-			fields=["start_date", "end_date"],
-		)
-		start_date = getdate(self.start_date)
-		end_date = getdate(self.end_date)
-		for i in range(len(this_year)):
-			if (start_date <= this_year[i].start_date and end_date >= this_year[i].start_date) or (
-				this_year[i].start_date <= start_date and start_date <= this_year[i].end_date
-			):
-				frappe.throw(_("BAS Report found for this period"))
+			{
+				"company": self.company,
+				"docstatus": ["!=", 2],
+				"start_date": ["<=", self.end_date],
+				"end_date": [">=", self.start_date],
+			},
+		):
+			frappe.throw(_("BAS Report found for this period"))
+		self.reporting_status = "In Review"
 
 
 @frappe.whitelist()
 def get_gst(name):
-	"""
-	Update the BAS Report G labels based on the reporting method
-	"""
+	"""Replace a draft calculation using its company's dated GST basis."""
+	from erpnext_australian_localisation.gst.reporting import update_report
+
 	doc = frappe.get_doc("AU BAS Report", name)
 	doc.check_permission("write")
 	require_enabled(doc.company)
-	doc.bas_updation_datetime = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-
-	frappe.publish_realtime("bas_data_generator", user=frappe.session.user)
-	frappe.publish_progress(1, title="BAS Label Generating..", description="getting ready...")
-
-	if doc.reporting_method == "Full reporting method":
-		update_full_bas_report(doc)
-	else:
-		update_simpler_bas_report(doc)
-
-	doc.net_gst = abs(doc.get("1a") - doc.get("1b"))
+	if doc.docstatus != 0:
+		frappe.throw(_("A submitted or cancelled BAS report cannot be recalculated. Amend it instead."))
+	update_report(doc)
 	doc.save()
+	return {"name": doc.name, "issues": doc.calculation_issues, "gst_basis": doc.gst_basis}
 
 
-def update_full_bas_report(doc):
-	"""
-	Update the BAS Report from AU BAS Entry which is generated on transaction
-	"""
-	from frappe.model.mapper import get_mapped_doc
+@frappe.whitelist()
+def preview_gst(name):
+	"""Read-only comparison, including for an already submitted BAS."""
+	from erpnext_australian_localisation.gst.reporting import preview_report
 
-	bas_labels = frappe.get_all("AU BAS Label", pluck="name")
-
-	bas_label_details = [{"bas_label": l, "fieldname": l.lower() + "_details"} for l in bas_labels]
-	progress = 10
-	for bas_label_detail in bas_label_details:
-		frappe.publish_progress(
-			progress,
-			title="BAS Label Generating..",
-			description=bas_label_detail["bas_label"],
-		)
-		progress += 10
-		doc.update({bas_label_detail["fieldname"]: []})
-		total = 0
-		bas_entries = frappe.get_list(
-			"AU BAS Entry",
-			filters=[
-				["date", ">=", doc.start_date],
-				["date", "<=", doc.end_date],
-				["company", "=", doc.company],
-				["bas_label", "=", bas_label_detail["bas_label"]],
-			],
-			pluck="name",
-		)
-		for bas_entry in bas_entries:
-			bas_report_entry = get_mapped_doc(
-				"AU BAS Entry",
-				bas_entry,
-				{
-					"AU BAS Entry": {
-						"doctype": "AU BAS Report Entry",
-					}
-				},
-				ignore_permissions=True,
-			)
-			total += (
-				bas_report_entry.gst_pay_basis
-				+ bas_report_entry.gst_pay_amount
-				+ bas_report_entry.gst_offset_basis
-				+ bas_report_entry.gst_offset_amount
-			)
-			doc.append(bas_label_detail["fieldname"], bas_report_entry)
-		doc.update({bas_label_detail["bas_label"].lower(): total})
-
-	doc._1a_only = doc.get("1a")
-	doc._1b_only = doc.get("1b")
-
-	doc.g5 = doc.g2 + doc.g3 + doc.g4
-	doc.g6 = doc.g1 - doc.g5
-	doc.g8 = doc.g6 + doc.g7
-	doc.g9 = doc.g8 / 11
-
-	doc.g12 = doc.g10 + doc.g11
-	doc.g16 = doc.g13 + doc.g14 + doc.g15
-	doc.g17 = doc.g12 - doc.g16
-	doc.g19 = doc.g17 + doc.g18
-	doc.g20 = doc.g19 / 11
-
-	doc.update({"1a": doc._1a_only + doc.g7 / 11, "1b": doc._1b_only + doc.g18 / 11})
-
-	for bas_label in [
-		*bas_labels,
-		"g5",
-		"g6",
-		"g7",
-		"g8",
-		"g9",
-		"g12",
-		"g17",
-		"g18",
-		"g19",
-		"g20",
-		"_1a_only",
-		"_1b_only",
-	]:
-		label = bas_label.lower()
-		doc.update({label: math.floor(doc.get(label))})
+	doc = frappe.get_doc("AU BAS Report", name)
+	doc.check_permission("read")
+	require_enabled(doc.company)
+	return preview_report(doc)
 
 
-def update_simpler_bas_report(doc):
-	"""
-	Update BAS Report from GL Entry based on the account specifications in AU Simpler BAS Report Setup
-	"""
-	doc.update({"1a": 0, "1b": 0, "g1": 0})
-	accounts_g1 = frappe.get_list(
-		"Income Account for Simpler BAS",
-		parent_doctype="AU Simpler BAS Report Setup",
-		filters={"parent": doc.company},
-		fields=["account"],
-		pluck="account",
+@frappe.whitelist()
+def get_report_settings(company, start_date):
+	from erpnext_australian_localisation.gst.configuration import get_basis_for_date
+
+	frappe.get_doc("Company", company).check_permission("read")
+	require_enabled(company)
+	settings = frappe.db.get_value(
+		"AU BAS Reporting Period",
+		{"company": company},
+		["reporting_period", "reporting_method"],
+		as_dict=True,
 	)
-	(account_1a, account_1b) = frappe.db.get_value(
-		"AU Simpler BAS Report Setup", doc.company, ["account_1a", "account_1b"]
-	)
-	if not (accounts_g1 and account_1a and account_1b):
-		frappe.throw(
-			_(
-				"Please Setup All the necessary accounts in <a href='/app/au-simpler-bas-report-setup/{0}'>AU Simpler BAS Report Setup</a>",
-			).format(doc.company)
-		)
-
-	doc.update({"g1_details": []})
-	doc.update({"1b_details": []})
-	doc.update({"1a_details": []})
-
-	frappe.publish_progress(40, title="BAS Label Generating..", description="1A")
-
-	calculated_field = {"fieldname": "gst_pay_amount", "obtained_by": "credit_minus_debit"}
-	entries_1a = get_gl_entries_for_accounts(
-		doc.start_date, doc.end_date, doc.company, account_1a, calculated_field
-	)
-	for e in entries_1a:
-		row = frappe.new_doc("AU BAS Report Entry")
-		row.update(e)
-		doc.update({"1a": doc.get("1a") + e.gst_pay_amount})
-		doc.append("1a_details", row)
-
-	frappe.publish_progress(70, title="BAS Label Generating..", description="1B")
-	calculated_field = {"fieldname": "gst_offset_amount", "obtained_by": "debit_minus_credit"}
-	entries_1b = get_gl_entries_for_accounts(
-		doc.start_date, doc.end_date, doc.company, account_1b, calculated_field
-	)
-	for e in entries_1b:
-		row = frappe.new_doc("AU BAS Report Entry")
-		row.update(e)
-		doc.update({"1b": doc.get("1b") + e.gst_offset_amount})
-		doc.append("1b_details", row)
-
-	frappe.publish_progress(100, title="BAS Label Generating..", description="G1")
-	calculated_field = {"fieldname": "gst_pay_basis", "obtained_by": "credit_minus_debit"}
-	entries_g1 = get_gl_entries_for_accounts(
-		doc.start_date, doc.end_date, doc.company, accounts_g1, calculated_field
-	)
-	if entries_1a:
-		entries_g1.extend(entries_1a)
-
-	entries_g1 = sorted(entries_g1, key=lambda x: (x.date, x.voucher_no))
-	for e in entries_g1:
-		row = frappe.new_doc("AU BAS Report Entry")
-		row.update(e)
-		doc.g1 += e.get("gst_pay_basis") if e.get("gst_pay_basis") else e.get("gst_pay_amount")
-		doc.append("g1_details", row)
-
-	doc.update(
-		{"1a": math.floor(doc.get("1a")), "1b": math.floor(doc.get("1b")), "g1": math.floor(doc.get("g1"))}
-	)
-
-
-def get_gl_entries_for_accounts(start_date, end_date, company, accounts, calculated_field):
-	"""
-	Return GL Entries with the given start_date, end_date, company and accounts
-	"""
-	gl_entries = frappe.get_list(
-		"GL Entry",
-		filters=[
-			["posting_date", ">=", start_date],
-			["posting_date", "<=", end_date],
-			["company", "=", company],
-			["account", "in", accounts],
-			["is_cancelled", "=", 0],
-		],
-		fields=[
-			"posting_date as date",
-			"voucher_type",
-			"voucher_no",
-			"account",
-			"credit_in_account_currency",
-			"debit_in_account_currency",
-		],
-		order_by="date desc",
-	)
-	for gl in gl_entries:
-		if calculated_field["obtained_by"] == "credit_minus_debit":
-			gl.update(
-				{calculated_field["fieldname"]: gl.credit_in_account_currency - gl.debit_in_account_currency}
-			)
-		elif calculated_field["obtained_by"] == "debit_minus_credit":
-			gl.update(
-				{calculated_field["fieldname"]: gl.debit_in_account_currency - gl.credit_in_account_currency}
-			)
-
-	return gl_entries
+	if not settings:
+		frappe.throw(_("Configure BAS reporting for this company in AU Localisation Settings."))
+	basis = get_basis_for_date(company, start_date)
+	settings.update({"gst_basis": basis.basis, "gst_basis_effective_from": basis.date})
+	return settings
 
 
 @frappe.whitelist()

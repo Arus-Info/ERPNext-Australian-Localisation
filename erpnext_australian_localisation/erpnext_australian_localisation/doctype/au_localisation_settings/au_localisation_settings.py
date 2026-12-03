@@ -4,6 +4,7 @@
 import frappe
 from frappe.model.document import Document
 
+from erpnext_australian_localisation.gst.configuration import validate_basis_periods
 from erpnext_australian_localisation.overrides.company import require_enabled
 
 
@@ -22,6 +23,7 @@ class AULocalisationSettings(Document):
 			companies.add(row.company)
 			if previous.get(row.company) != (row.reporting_period, row.reporting_method):
 				require_enabled(row.company)
+		validate_basis_periods(self, old)
 
 	def on_update(self):
 		frappe.cache.delete_keys("bootinfo")

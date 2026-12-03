@@ -54,8 +54,22 @@ def check():
 		for p in (ROOT / APP).glob(pattern)
 		if p.stem == p.parent.name
 	}
+	review = json.loads((ROOT / "docs/gst-schema.json").read_text())
+	for path, additions in review["extended_doctypes"].items():
+		name, single, child, fields = baseline[path]
+		baseline[path] = (name, single, child, fields + [tuple(f) for f in additions])
+	for path, declaration in review["new_doctypes"].items():
+		name, single, child, fields = declaration
+		assert path not in baseline, "Reviewed new DocType already exists upstream"
+		baseline[path] = (name, single, child, [tuple(f) for f in fields])
 	assert current == baseline, "Unreviewed change to app DocTypes"
-	print(f"Verified {len(current)} upstream DocTypes and one additional Company field.")
+	for path, changes in review.get("property_changes", {}).items():
+		fields = {f["fieldname"]: f for f in json.loads((ROOT / path).read_text())["fields"]}
+		for field, properties in changes.items():
+			assert all(
+				fields[field].get(k) == v for k, v in properties.items()
+			), "Reviewed field properties differ"
+	print(f"Verified {len(current)} DocTypes against the upstream baseline and reviewed GST schema delta.")
 
 
 if __name__ == "__main__":

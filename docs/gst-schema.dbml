@@ -1,0 +1,80 @@
+// GST reporting schema delta. Upstream DocTypes are extended, not copied.
+// Exact reviewed field inventory: gst-schema.json.
+// Reports and evidence are reporting records; they never post GL or Payment Ledger entries.
+
+Table "AU Localisation Settings" [note: "Existing upstream table: added fields only"] {
+  "gst_basis_periods" varchar [note: "Table: AU GST Basis Period"]
+}
+
+Table "AU BAS Report" [note: "Existing upstream table: added fields only"] {
+  "gst_basis" varchar [note: "Select: \nCash\nNon-cash"]
+  "gst_basis_effective_from" date [note: "Date"]
+  "calculation_version" varchar [note: "Data"]
+  "source_fingerprint" varchar [note: "Data"]
+  "calculation_issues" text [note: "Long Text"]
+  "7a" decimal(21,9) [note: "Currency"]
+  "7a_details" varchar [note: "Table: AU BAS Report Entry"]
+  "g15_details" varchar [note: "Table: AU BAS Report Entry"]
+  "g7_details" varchar [note: "Table: AU BAS Report Entry"]
+  "g18_details" varchar [note: "Table: AU BAS Report Entry"]
+}
+
+Table "AU BAS Report Entry" [note: "Existing upstream table: added fields only"] {
+  "settlement_type" varchar [note: "Link: DocType"]
+  "settlement_name" varchar [note: "Dynamic Link: settlement_type"]
+  "evidence" varchar [note: "Link: AU GST Reporting Evidence"]
+  "attribution_reason" text [note: "Small Text"]
+  "allocated_amount" decimal(21,9) [note: "Currency: source_currency"]
+  "source_currency" varchar [note: "Link: Currency"]
+  "conversion_rate" decimal(21,9) [note: "Float"]
+  "event_key" varchar [note: "Data"]
+}
+
+Table "AU GST Basis Period" [note: "New native Frappe child table"] {
+  name varchar [pk]
+  parent varchar
+  parenttype varchar
+  parentfield varchar
+  "company" varchar [note: "Link: Company"]
+  "effective_from" date [note: "Date"]
+  "gst_basis" varchar [note: "Select: Cash\nNon-cash"]
+}
+
+Table "AU GST Reporting Evidence" [note: "New submittable reporting-evidence document"] {
+  name varchar [pk]
+  docstatus int
+  "company" varchar [note: "Link: Company"]
+  "evidence_type" varchar [note: "Select: Opening tax position\nImport GST\nTax adjustment"]
+  "event_kind" varchar [note: "Select: Source classification\nAdditional adjustment\nPeriod override"]
+  "effective_date" date [note: "Date"]
+  "source_type" varchar [note: "Link: DocType"]
+  "source_name" varchar [note: "Dynamic Link: source_type"]
+  "source_gross_amount" decimal(21,9) [note: "Currency: AUD"]
+  "prior_gst_basis" varchar [note: "Select: \nCash\nNon-cash"]
+  "settlement_type" varchar [note: "Link: DocType"]
+  "settlement_name" varchar [note: "Dynamic Link: settlement_type"]
+  "external_reference" varchar [note: "Data"]
+  "source_currency" varchar [note: "Link: Currency"]
+  "conversion_rate" decimal(21,9) [note: "Float"]
+  "explanation" text [note: "Small Text"]
+  "evidence_attachment" varchar [note: "Attach"]
+  "lines" varchar [note: "Table: AU GST Reporting Evidence Line"]
+  "amended_from" varchar [note: "Link: AU GST Reporting Evidence"]
+}
+
+Table "AU GST Reporting Evidence Line" [note: "New native Frappe child table"] {
+  name varchar [pk]
+  parent varchar
+  parenttype varchar
+  parentfield varchar
+  "bas_label" varchar [note: "Link: AU BAS Label"]
+  "amount" decimal(21,9) [note: "Currency: AUD"]
+  "previously_attributed_amount" decimal(21,9) [note: "Currency: AUD"]
+  "tax_code" varchar [note: "Link: AU Tax Code"]
+  "account" varchar [note: "Link: Account"]
+}
+
+// Basis periods belong to the settings singleton through native child-table parent fields.
+Ref: "AU GST Reporting Evidence Line".parent > "AU GST Reporting Evidence".name
+Ref: "AU BAS Report Entry".evidence > "AU GST Reporting Evidence".name
+// Existing G7 and G18 become read-only: reviewed evidence owns their inputs.

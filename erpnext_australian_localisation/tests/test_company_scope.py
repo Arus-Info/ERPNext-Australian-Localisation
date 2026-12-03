@@ -17,6 +17,19 @@ from erpnext_australian_localisation.tasks.bas_report import create_scheduled_ba
 
 
 class TestCompanyScope(IntegrationTestCase):
+	def set_gst_basis(self, company):
+		settings = frappe.get_doc("AU Localisation Settings")
+		if not any(row.company == company for row in settings.gst_basis_periods):
+			settings.append(
+				"gst_basis_periods",
+				{
+					"company": company,
+					"effective_from": f"{frappe.utils.getdate().year}-01-01",
+					"gst_basis": "Non-cash",
+				},
+			)
+			settings.save()
+
 	def setUp(self):
 		super().setUp()
 		frappe.db.savepoint("company_scope")
@@ -99,6 +112,7 @@ class TestCompanyScope(IntegrationTestCase):
 		self.assertEqual(row.reporting_period, "Monthly")
 		row.reporting_method = "Full reporting method"
 		settings.save()
+		self.set_gst_basis(company.name)
 		company.enable_australian_localisation = 0
 		company.save()
 		create_scheduled_bas_reports()
@@ -198,12 +212,13 @@ class TestCompanyScope(IntegrationTestCase):
 			}
 			self.assertEqual(bool(frappe.db.exists("AU BAS Entry", bas_filter)), bool(enabled))
 			if enabled:
+				self.set_gst_basis(company.name)
 				report = frappe.get_doc(
 					{
 						"doctype": "AU BAS Report",
 						"company": company.name,
-						"start_date": frappe.utils.today(),
-						"end_date": frappe.utils.today(),
+						"start_date": frappe.utils.get_first_day(frappe.utils.today()),
+						"end_date": frappe.utils.get_last_day(frappe.utils.today()),
 						"reporting_method": "Full reporting method",
 					}
 				).insert()
@@ -267,12 +282,13 @@ class TestCompanyScope(IntegrationTestCase):
 		)
 		invoice.append_taxes_from_master()
 		invoice.insert().submit()
+		self.set_gst_basis(company.name)
 		report = frappe.get_doc(
 			{
 				"doctype": "AU BAS Report",
 				"company": company.name,
-				"start_date": frappe.utils.today(),
-				"end_date": frappe.utils.today(),
+				"start_date": frappe.utils.get_first_day(frappe.utils.today()),
+				"end_date": frappe.utils.get_last_day(frappe.utils.today()),
 				"reporting_method": "Full reporting method",
 			}
 		).insert()

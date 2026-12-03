@@ -45,6 +45,11 @@ def create_bas_report(company):
 	)
 	if not settings:
 		return
+	# Basis is an explicit tax election, not something an upgrade can infer.
+	if not frappe.db.exists(
+		"AU GST Basis Period", {"company": company, "effective_from": ["<=", today.date()]}
+	):
+		return
 	reporting_period = settings.reporting_period
 
 	if reporting_period == "Monthly":

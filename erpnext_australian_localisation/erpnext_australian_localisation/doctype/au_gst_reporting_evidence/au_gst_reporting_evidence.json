@@ -1,0 +1,202 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "ERPNext Australian Localisation",
+ "name": "AU GST Reporting Evidence",
+ "field_order": [
+  "company",
+  "evidence_type",
+  "event_kind",
+  "effective_date",
+  "source_section",
+  "source_type",
+  "source_name",
+  "source_gross_amount",
+  "prior_gst_basis",
+  "settlement_type",
+  "settlement_name",
+  "external_reference",
+  "source_currency",
+  "conversion_rate",
+  "evidence_section",
+  "explanation",
+  "evidence_attachment",
+  "lines",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "evidence_type",
+   "fieldtype": "Select",
+   "label": "Evidence Type",
+   "options": "Opening tax position\nImport GST\nTax adjustment",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "event_kind",
+   "fieldtype": "Select",
+   "label": "Treatment",
+   "options": "Source classification\nAdditional adjustment\nPeriod override",
+   "default": "Additional adjustment",
+   "reqd": 1,
+   "description": "Source classification supplies reviewed treatment for a payment or journal. Additional adjustment adds a reporting event. Period override supplies complete reviewed totals for an invoice and linked credits in one BAS period. Opening evidence supplies a baseline."
+  },
+  {
+   "fieldname": "effective_date",
+   "fieldtype": "Date",
+   "label": "Tax Attribution / Opening Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "source_section",
+   "fieldtype": "Section Break",
+   "label": "Source"
+  },
+  {
+   "fieldname": "source_type",
+   "fieldtype": "Link",
+   "label": "Source Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Source",
+   "options": "source_type"
+  },
+  {
+   "fieldname": "source_gross_amount",
+   "fieldtype": "Currency",
+   "label": "Source Amount (AUD)",
+   "options": "AUD",
+   "depends_on": "eval:doc.evidence_type == 'Opening tax position' || (doc.event_kind == 'Source classification' && doc.source_type == 'Payment Entry')",
+   "read_only": 0,
+   "description": "Opening balance is copied from the invoice. For payment deductions, enter reviewed consideration allocated proportionally across invoice shares. Withheld fees may make consideration higher than the bank receipt.",
+   "read_only_depends_on": "eval:doc.evidence_type == 'Opening tax position'"
+  },
+  {
+   "fieldname": "prior_gst_basis",
+   "fieldtype": "Select",
+   "label": "Prior GST Accounting Basis",
+   "options": "\nCash\nNon-cash",
+   "depends_on": "eval:doc.evidence_type == 'Opening tax position'"
+  },
+  {
+   "fieldname": "settlement_type",
+   "fieldtype": "Link",
+   "label": "Settlement Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "settlement_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Settlement",
+   "options": "settlement_type"
+  },
+  {
+   "fieldname": "external_reference",
+   "fieldtype": "Data",
+   "label": "External Reference",
+   "description": "For imports, enter the unique import declaration reference."
+  },
+  {
+   "fieldname": "source_currency",
+   "fieldtype": "Link",
+   "label": "Source Currency",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "conversion_rate",
+   "fieldtype": "Float",
+   "label": "AUD Conversion Rate",
+   "precision": "9"
+  },
+  {
+   "fieldname": "evidence_section",
+   "fieldtype": "Section Break",
+   "label": "Supporting Evidence"
+  },
+  {
+   "fieldname": "explanation",
+   "fieldtype": "Small Text",
+   "label": "Explanation",
+   "reqd": 1
+  },
+  {
+   "fieldname": "evidence_attachment",
+   "fieldtype": "Attach",
+   "label": "Supporting Document",
+   "reqd": 1
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "BAS Amounts (AUD)",
+   "options": "AU GST Reporting Evidence Line",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "AU GST Reporting Evidence",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Auditor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "AU Localisation Admin",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "is_submittable": 1,
+ "autoname": "format:AU-GST-{YYYY}-{#####}",
+ "naming_rule": "Expression"
+}
