@@ -1,6 +1,7 @@
 import frappe
 import pandas as pd
 
+from erpnext_australian_localisation.gst.disbursements import OUTSIDE_BAS_CODE, exclusion_error
 from erpnext_australian_localisation.overrides.company import is_enabled
 
 
@@ -63,6 +64,8 @@ def before_submit(doc, event):
 # Generate BAS Labels for the given tax_allocation, au_tax_code and account
 def generate_bas_labels(tax_management, tax_allocation, au_tax_code, account, amount, amount_label):
 	res = []
+	if au_tax_code == OUTSIDE_BAS_CODE:
+		return res
 	if amount:
 		bas_labels = frappe.get_all(
 			"AU BAS Label Setup",
@@ -147,6 +150,10 @@ def update_tax_code_for_item(item, tax_template):
 
 # update au_tax_code for Taxes and Charges
 def update_tax_code_for_tax(tax, tax_template):
+	if tax.get("au_tax_code") == OUTSIDE_BAS_CODE:
+		if error := exclusion_error(tax):
+			frappe.throw(error)
+		return
 	tax_code = frappe.db.get_value(
 		"AU Tax Determination",
 		{"bp_tax_template": tax_template, "item_tax_template": ""},

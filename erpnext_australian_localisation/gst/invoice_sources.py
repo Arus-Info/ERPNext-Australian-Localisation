@@ -5,6 +5,7 @@ from decimal import Decimal
 import frappe
 from frappe.utils import getdate
 
+from erpnext_australian_localisation.gst.disbursements import OUTSIDE_BAS_CODE, exclusion_error
 from erpnext_australian_localisation.gst.models import Component, Diagnostic, Source
 
 
@@ -51,6 +52,12 @@ class InvoiceSources:
 			)
 		for row in doc.get("taxes", []):
 			code = self.tax_code(doc, row, sales, tax_row=True)
+			if code == OUTSIDE_BAS_CODE:
+				if error := exclusion_error(row):
+					self.diagnostics.append(
+						Diagnostic("invalid_outside_bas_charge", error, doc.doctype, doc.name)
+					)
+				continue
 			account = row.get("account_head")
 			kind = frappe.get_cached_value("Account", account, "account_type")
 			management = "Tax Account" if kind == "Tax" else "Subjected"

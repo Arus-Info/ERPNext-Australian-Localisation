@@ -62,7 +62,8 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Link",
 			"options": "AU Tax Code",
 			"insert_after": "account_head",
-			"read_only": 1,
+			"read_only": 0,
+			"description": "Use AUNOSCOPE only for confirmed agency disbursements on Actual clearing-account charges. Other codes follow the tax template.",
 			"module": "ERPNext Australian Localisation",
 		}
 	],

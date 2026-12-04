@@ -15,6 +15,12 @@ workflow. **Review GST Ledger** compares the selected GST accounts with BAS and 
 evidence. Missing opening GST entries block BAS validation. These extensions add no
 stored fields or DocTypes.
 
+Confirmed agency disbursements can appear on the same invoice as services.
+Use the existing charge-row tax code **AUNOSCOPE** with an **Actual** charge to a
+balance-sheet clearing account. It remains payable but is excluded from BAS
+sales; cash receipts are apportioned across the complete invoice. See the
+[disbursement workflow](docs/gst-reporting.md#agency-disbursements-on-a-service-invoice).
+
 The schema matches [Arus version-16](https://github.com/Arus-Info/ERPNext-Australian-Localisation/tree/922dfd861fe48d03af19293ceea5277f68d7cb03)
 with the Company opt-in checkbox and the reviewed
 [GST schema additions](docs/gst-schema.md). Existing reports retain their figures;

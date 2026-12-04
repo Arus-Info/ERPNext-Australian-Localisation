@@ -26,6 +26,40 @@ and exchange differences can change the outstanding amount without being cash.
 
 ## What is automatic
 
+### Agency disbursements on a service invoice
+
+For a confirmed paying-agent arrangement, use a native **Sales Taxes and Charges**
+row: Type **Actual**, the reimbursement amount, a balance-sheet clearing account,
+and **AU Tax Code = AUNOSCOPE**. Keep the service item and its GST row separate.
+The code means outside BAS scope, not a GST-free sale. Confirm the arrangement
+from evidence; a reimbursement label alone does not establish agency.
+
+The invoice debits customer receivables for the complete total and credits the
+clearing account for the disbursement. The original payment or approved opening
+position must supply the matching clearing debit. Do not retain a second customer
+receivable for the same disbursement.
+
+The classification is preserved on submission and creates no BAS component or
+legacy BAS tracking row for that charge. It does not change invoice gross,
+native payments, or the General Ledger. It is restricted to fixed charges on
+non-tax asset/liability clearing accounts; income, expense, bank, cash and party
+control accounts cannot use it. Other charge codes still follow template determination.
+The patch installs one tax-code record and makes the existing sales charge tax-code
+field selectable. It adds no transaction fields or DocTypes.
+
+For a mixed invoice of 15,500 services + 1,550 GST + 2,359.20 agency disbursement,
+the receivable is 19,409.20. Fully paid BAS totals are G1 17,050 and 1A 1,550.
+Cash-basis part-payments are proportionally attributed across the complete invoice;
+receipts of 5,000 and 5,000 in one quarter produce G1 8,784.49 and 1A 798.59.
+The final 9,409.20 produces G1 8,265.51 and 1A 751.41. This proportional method
+assumes the remittance does not direct payment to particular components. Review
+specific remittance allocations separately. Non-cash BAS recognises only the
+reportable components at the normal attribution date.
+
+References: [ATO agency ruling, paragraphs 48–49](https://www.ato.gov.au/law/view/document?DocID=%22GST%2FGSTR200037%2FNAT%2FATO%2F00001%22&PiT=20260820000001),
+[cash-basis attribution](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/identify-your-accounting-basis),
+and [native fixed-charge calculation](https://docs.frappe.io/erpnext/types-in-tax-template).
+
 ### Import opening invoices with their GST breakdown
 
 In ERPNext's **Opening Invoice Creation Tool**, enter the existing invoice rows
