@@ -20,6 +20,9 @@ class TestOpeningGSTImport(IntegrationTestCase):
 		self.company = frappe.get_doc("Company", "_Test AU Company")
 		self.company.enable_australian_localisation = 1
 		self.company.save()
+		self.tax_account = frappe.db.get_value(
+			"AU Simpler BAS Report Setup", {"company": self.company.name}, "account_1a"
+		)
 		settings = frappe.get_doc("AU Localisation Settings")
 		for row in settings.bas_reporting_period:
 			if row.company == self.company.name:
@@ -86,7 +89,9 @@ class TestOpeningGSTImport(IntegrationTestCase):
 				attachment=self.file.file_url,
 				lines=[
 					dict(bas_label="G1", amount=17050, previously_attributed_amount=0),
-					dict(bas_label="1A", amount=1550, previously_attributed_amount=0),
+					dict(
+						bas_label="1A", amount=1550, previously_attributed_amount=0, account=self.tax_account
+					),
 				],
 			)
 		]
@@ -107,7 +112,8 @@ class TestOpeningGSTImport(IntegrationTestCase):
 		self.assertEqual(invoice.docstatus, 1)
 		self.assertEqual(str(invoice.posting_time), "0:00:00")
 		self.assertEqual(invoice.outstanding_amount, 17050)
-		self.assertFalse(invoice.taxes)
+		self.assertEqual(invoice.taxes[0].tax_amount, 1550)
+		self.assertEqual(invoice.net_total, 15500)
 		self.assertIn("2026-05-25", invoice.remarks)
 		self.assertEqual(evidence.docstatus, 1)
 		self.assertEqual(evidence.source_name, invoice.name)
@@ -115,7 +121,15 @@ class TestOpeningGSTImport(IntegrationTestCase):
 		self.assertEqual(file.attached_to_name, invoice.name)
 		self.assertEqual(file.attached_to_doctype, "Sales Invoice")
 		self.assertEqual(evidence.evidence_attachment, file.file_url)
-		self.assertEqual(frappe.db.count("GL Entry", {"voucher_no": invoice.name}), 2)
+		self.assertEqual(frappe.db.count("GL Entry", {"voucher_no": invoice.name}), 3)
+		self.assertEqual(
+			frappe.db.get_value(
+				"GL Entry",
+				{"voucher_no": invoice.name, "account": self.tax_account, "is_cancelled": 0},
+				"credit",
+			),
+			1550,
+		)
 
 	def test_invalid_evidence_rolls_back_invoice_ledger_and_file_link(self):
 		self.reviews[0]["lines"][0]["amount"] = 1
@@ -268,3 +282,148 @@ class TestOpeningGSTImport(IntegrationTestCase):
 		self.assertTrue(after.valid)
 		self.assertEqual(after.totals["1A"], 1550)
 		self.assertEqual(after.totals["G1"], 17050)
+
+	def journal(self, value=1550):
+		return (
+			frappe.get_doc(
+				dict(
+					doctype="Journal Entry",
+					company=self.company.name,
+					posting_date="2026-07-01",
+					voucher_type="Opening Entry",
+					is_opening="Yes",
+					accounts=[
+						dict(account=self.tax_account, credit_in_account_currency=value),
+						dict(
+							account=self.tool["invoices"][0]["temporary_opening_account"],
+							debit_in_account_currency=value,
+						),
+					],
+				)
+			)
+			.insert()
+			.submit()
+		)
+
+	def test_existing_opening_journal_prevents_duplicate_gst_import(self):
+		self.journal()
+		with self.assertRaisesRegex(frappe.ValidationError, "Opening GST journals already exist"):
+			self.create()
+		self.assertFalse(frappe.db.exists("Sales Invoice", "_AU-OPEN-001"))
+		# Reproduce a gross-only native migration covered by that opening journal.
+		with patch(
+			"erpnext_australian_localisation.overrides.opening_invoice_creation_tool.add_opening_taxes",
+			return_value=17050,
+		):
+			self.create()
+		self.tool["invoices"][0]["invoice_number"] = "_AU-OPEN-002"
+		self.reviews[0]["invoice_number"] = "_AU-OPEN-002"
+		self.create()
+		from erpnext_australian_localisation.gst.ledger_review import opening_review
+
+		rows, issues = opening_review(self.company.name, "2026-09-30")
+		self.assertFalse(issues)
+		self.assertEqual(rows[0]["opening_gl"], 3100)
+		self.assertEqual(rows[0]["difference"], 0)
+
+	def test_prior_attribution_and_wrong_accounts_cannot_be_reposted(self):
+		line = self.reviews[0]["lines"][1]
+		line["previously_attributed_amount"] = 1550
+		with self.assertRaisesRegex(frappe.ValidationError, "Previously reported"):
+			self.create()
+		line["previously_attributed_amount"] = 0
+		line["account"] = self.company.default_income_account
+		with self.assertRaisesRegex(frappe.ValidationError, "balance-sheet Tax"):
+			self.create()
+		line["account"] = None
+		with self.assertRaisesRegex(frappe.ValidationError, "Choose a GST ledger"):
+			self.create()
+
+	def test_partial_cash_cancel_and_non_cash_keep_same_gst_ledger(self):
+		from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+
+		from erpnext_australian_localisation.gst.ledger_review import review_report
+		from erpnext_australian_localisation.gst.reporting import calculate_report
+
+		invoice = self.create()[0]["invoice"]
+		report = frappe.get_doc(
+			dict(
+				doctype="AU BAS Report",
+				company=self.company.name,
+				start_date="2026-07-01",
+				end_date="2026-09-30",
+				reporting_method="Full reporting method",
+			)
+		).insert()
+		bank = frappe.db.get_value(
+			"Account", {"company": self.company.name, "account_type": "Cash", "is_group": 0}
+		)
+		payment = get_payment_entry("Sales Invoice", invoice, bank_account=bank, bank_amount=8525)
+		payment.posting_date = payment.reference_date = "2026-07-09"
+		payment.reference_no = "SYNTHETIC-PARTIAL"
+		payment.paid_amount = payment.received_amount = payment.references[0].allocated_amount = 8525
+		payment.insert().submit()
+		for method in ("Full reporting method", "Simpler BAS reporting method"):
+			report.reporting_method = method
+			result, _ = calculate_report(report)
+			self.assertTrue(result.valid)
+			self.assertEqual(result.totals["1A"], 775)
+		review = review_report(report.name)
+		self.assertEqual(review["closing_balance"], 1550)
+		self.assertEqual(review["bas_gst"], 775)
+		payment.cancel()
+		self.assertFalse(calculate_report(report)[0].totals.get("1A"))
+		settings = frappe.get_doc("AU Localisation Settings")
+		settings.gst_basis_periods[0].effective_from = "2026-04-01"
+		settings.append(
+			"gst_basis_periods",
+			dict(company=self.company.name, effective_from="2026-07-01", gst_basis="Non-cash"),
+		)
+		settings.save()
+		self.assertEqual(calculate_report(report)[0].totals["1A"], 1550)
+		self.assertEqual(review_report(report.name)["closing_balance"], 1550)
+
+	def test_purchase_gst_posts_debit_and_claims_only_on_payment(self):
+		from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+
+		from erpnext_australian_localisation.gst.reporting import calculate_report
+
+		supplier = frappe.get_doc(
+			dict(
+				doctype="Supplier",
+				supplier_name="_Opening Tax Supplier",
+				supplier_group=frappe.db.get_value("Supplier Group", {"is_group": 0}),
+				supplier_type="Company",
+			)
+		).insert()
+		self.tool["invoice_type"] = "Purchase"
+		self.tool["invoices"][0]["party"] = supplier.name
+		account = frappe.db.get_value(
+			"AU Simpler BAS Report Setup", {"company": self.company.name}, "account_1b"
+		)
+		self.reviews[0]["lines"] = [
+			dict(bas_label="G11", amount=17050),
+			dict(bas_label="1B", amount=1550, account=account),
+		]
+		invoice = self.create()[0]["invoice"]
+		self.assertEqual(
+			frappe.db.get_value("GL Entry", {"voucher_no": invoice, "account": account}, "debit"), 1550
+		)
+		report = frappe.get_doc(
+			dict(
+				doctype="AU BAS Report",
+				company=self.company.name,
+				start_date="2026-07-01",
+				end_date="2026-09-30",
+				reporting_method="Full reporting method",
+			)
+		)
+		self.assertFalse(calculate_report(report)[0].totals.get("1B"))
+		bank = frappe.db.get_value(
+			"Account", {"company": self.company.name, "account_type": "Cash", "is_group": 0}
+		)
+		payment = get_payment_entry("Purchase Invoice", invoice, bank_account=bank, bank_amount=17050)
+		payment.posting_date = payment.reference_date = "2026-07-09"
+		payment.reference_no = "SYNTHETIC-PURCHASE"
+		payment.insert().submit()
+		self.assertEqual(calculate_report(report)[0].totals["1B"], 1550)

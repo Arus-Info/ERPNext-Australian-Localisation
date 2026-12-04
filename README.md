@@ -8,8 +8,12 @@ Full and Simpler BAS use the same payment-aware GST calculation. Opening tax
 positions and special adjustments use reviewed reporting evidence without
 posting to the ledger. See the [GST reporting guide](docs/gst-reporting.md).
 The native Opening Invoice Creation Tool also offers **Create Invoices with GST**:
-one review creates the opening invoices and their GST evidence, with PDFs attached
-to the invoices. This extension adds no stored fields or DocTypes.
+one review posts unreported opening GST through native invoice tax rows and creates
+the GST evidence, with PDFs attached to the invoices. The gross balance stays unchanged.
+Previously reported GST and existing opening trial balances use the native migration
+workflow. **Review GST Ledger** compares the selected GST accounts with BAS and opening
+evidence. Missing opening GST entries block BAS validation. These extensions add no
+stored fields or DocTypes.
 
 The schema matches [Arus version-16](https://github.com/Arus-Info/ERPNext-Australian-Localisation/tree/922dfd861fe48d03af19293ceea5277f68d7cb03)
 with the Company opt-in checkbox and the reviewed

@@ -1,6 +1,7 @@
 """Native accounting and BAS integration; run only on an isolated test site."""
 
 from decimal import Decimal
+from unittest.mock import patch
 
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
@@ -231,6 +232,7 @@ class TestGSTReporting(IntegrationTestCase):
 	def test_lidco_opening_credit_and_receipt(self):
 		invoice = self.invoice(17050, "2026-07-01", opening=True)
 		self.evidence(invoice)
+		self.opening_gst_journal(invoice)
 		credit = make_sales_return(invoice.name)
 		credit.is_opening = "No"
 		credit.posting_date = credit.due_date = "2026-08-07"
@@ -257,6 +259,83 @@ class TestGSTReporting(IntegrationTestCase):
 			self.assertEqual(
 				sum(Decimal(str(row.gst_pay_amount)) for row in report.get("1a_details")), Decimal("1095.45")
 			)
+		from erpnext_australian_localisation.gst.ledger_review import review_report
+
+		self.assertEqual(review_report(report.name)["closing_balance"], Decimal("1095.45"))
+
+	def opening_gst_journal(self, invoice, amount=1550):
+		account = frappe.db.get_value(
+			"AU Simpler BAS Report Setup", {"company": self.company.name}, "account_1a"
+		)
+		return (
+			frappe.get_doc(
+				dict(
+					doctype="Journal Entry",
+					company=self.company.name,
+					posting_date=invoice.posting_date,
+					voucher_type="Opening Entry",
+					is_opening="Yes",
+					accounts=[
+						dict(account=account, credit_in_account_currency=amount),
+						dict(account=invoice.items[0].income_account, debit_in_account_currency=amount),
+					],
+				)
+			)
+			.insert()
+			.submit()
+		)
+
+	def test_missing_opening_ledger_blocks_bas_and_journal_resolves_it(self):
+		from erpnext_australian_localisation.gst.ledger_review import review_report
+
+		invoice = self.invoice(17050, "2026-07-01", opening=True)
+		self.evidence(invoice)
+		self.payment(invoice, 17050)
+		report = self.update(self.report())
+		self.assertIn("missing_opening_gst_ledger", report.calculation_issues)
+		self.assertEqual(report.get("1a"), 1550)
+		report.reporting_status = "Validated"
+		with self.assertRaises(frappe.ValidationError):
+			report.save()
+		report.reload()
+		journal = self.opening_gst_journal(invoice)
+		self.update(report)
+		self.assertFalse(report.calculation_issues)
+		self.assertEqual(review_report(report.name)["openings"][0]["difference"], 0)
+		fingerprint = report.source_fingerprint
+		duplicate = self.opening_gst_journal(invoice)
+		preview = preview_gst(report.name)
+		self.assertTrue(preview["changed"])
+		self.assertIn("opening_gst_difference", {row["code"] for row in preview["issues"]})
+		self.assertEqual(review_report(report.name)["openings"][0]["difference"], 1550)
+		duplicate.cancel()
+		self.update(report)
+		self.assertEqual(report.source_fingerprint, fingerprint)
+		journal.cancel()
+		self.assertFalse(preview_gst(report.name)["valid"])
+
+	def test_gst_ledger_review_requires_read_permission(self):
+		from erpnext_australian_localisation.gst.ledger_review import review_report
+
+		name = self.report().name
+		frappe.set_user("Guest")
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				review_report(name)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_gst_ledger_review_rejects_restricted_ledger_before_reading_balances(self):
+		from erpnext_australian_localisation.gst.ledger_review import review_report
+
+		name = self.report().name
+		with (
+			patch("erpnext.accounts.report.utils.has_gl_entry_restrictions", return_value=True),
+			patch("erpnext_australian_localisation.gst.reporting.calculate_report") as calculate,
+		):
+			with self.assertRaises(frappe.PermissionError):
+				review_report(name)
+			calculate.assert_not_called()
 
 	def test_submitted_report_is_frozen_but_preview_detects_changed_source(self):
 		invoice = self.invoice()

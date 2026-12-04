@@ -89,7 +89,7 @@ async function main() {
   );
   await handlers.refresh(frm);
   assert.equal(typeof button, "function");
-  button();
+  await button();
   assert.equal(
     dialog.fields.find((f) => f.fieldname === "row_0_lines").data[0].amount,
     17050

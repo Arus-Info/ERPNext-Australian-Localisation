@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, escape_html, getdate
 
+from erpnext_australian_localisation.gst.opening_ledger import add_opening_taxes, verify_opening_posting
 from erpnext_australian_localisation.overrides.company import require_enabled
 
 
@@ -146,6 +147,7 @@ class OpeningGSTImport:
 
 	def create_pair(self, values, review):
 		invoice = frappe.get_doc(values)
+		gross = add_opening_taxes(invoice, review)
 		invoice.posting_time = "00:00:00"
 		if invoice.doctype == "Purchase Invoice":
 			invoice.bill_date = review.original_date
@@ -158,6 +160,7 @@ class OpeningGSTImport:
 		invoice.flags.dont_auto_add_taxes = True
 		invoice.insert(set_name=values.invoice_number)
 		invoice.submit()
+		verify_opening_posting(invoice, gross)
 		file = self.attach_to_invoice(review, invoice)
 		evidence = frappe.get_doc(
 			dict(
@@ -175,7 +178,10 @@ class OpeningGSTImport:
 				evidence_attachment=file.file_url,
 				explanation=invoice.remarks + " " + (review.get("explanation") or ""),
 				lines=[
-					{key: row.get(key) for key in ("bas_label", "amount", "previously_attributed_amount")}
+					{
+						key: row.get(key)
+						for key in ("bas_label", "amount", "previously_attributed_amount", "account")
+					}
 					for row in review.get("lines", [])
 				],
 			)

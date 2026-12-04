@@ -14,7 +14,8 @@ and Simpler BAS. It does not create General Ledger or Payment Ledger entries.
    add a dated row rather than replacing history.
 4. Open or create an **AU BAS Report**, select the company and period, and choose
    **Update BAS Data**.
-5. Review the amounts, transaction details and any evidence issues. Mark the
+5. Choose **Review GST Ledger**. Review opening differences, ledger movements and BAS attribution.
+6. Review the amounts, transaction details and any evidence issues. Mark the
    report **Validated**, then submit it to preserve the calculation. This does
    not lodge anything with the ATO.
 
@@ -31,8 +32,28 @@ In ERPNext's **Opening Invoice Creation Tool**, enter the existing invoice rows
 and choose **Create Invoices with GST** for an enabled Australian company.
 The review dialog copies each opening amount and asks for the original invoice
 date, private PDF, historical GST basis and BAS breakdown. The breakdown describes
-the balance being imported, including any part already reported; it is not a
-second entry of the original sale. Review explicit zero GST where appropriate.
+the balance being imported. Review explicit zero GST where appropriate.
+Select the GST ledger account on each nonzero 1A or 1B line.
+
+This combined action posts **unreported GST** through native invoice tax rows.
+For an outstanding A$17,050 sales invoice containing A$1,550 GST, it posts:
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| Trade Debtors | 17,050 | |
+| Opening Balance Temporary | | 15,500 |
+| GST Collected | | 1,550 |
+
+No current-year income is recorded. A purchase opening reverses the directions:
+debit GST Paid and Opening Balance Temporary, credit Trade Creditors.
+The importer verifies the gross invoice total and GST ledger after submission.
+Any mismatch rolls back the whole batch, including evidence and attachment links.
+
+Do not include that GST again in an opening trial-balance journal.
+An existing opening GST journal must reconcile with existing opening evidence before this action can post more GST.
+Otherwise the importer rejects the batch to prevent a duplicate import.
+Previously reported GST also requires the native opening importer and reconciled opening trial balance.
+That GST may already have been paid to the ATO. The combined action does not guess its balance.
 
 Choose **Create and Submit** after reviewing every row. One transaction creates
 the native invoices and submitted opening GST evidence together. A failure rolls
@@ -51,6 +72,33 @@ their conversion evidence. The original native importer remains available.
 These review inputs are transient dialog fields. **No stored fields, Custom Field
 records, DocTypes or schema migration are added by this import extension.** The
 result is held in the existing invoice, File and AU GST Reporting Evidence records.
+
+### Opening balances and the GST ledger
+
+GST evidence and BAS calculations do not post accounting entries.
+ERPNext owns those entries through invoices, payments and journals.
+The ledger uses accrual entries. Cash or non-cash selection controls BAS attribution.
+A payment settles the debtor or creditor. It does not post the invoice GST again.
+
+Existing gross-only opening invoices remain unchanged by this upgrade.
+First reconcile their GST with the source opening trial balance.
+If GST is missing, submit an approved native opening journal against Opening Balance Temporary.
+For the sales example, debit Temporary A$1,550 and credit GST Collected A$1,550.
+Do not post that journal if the opening trial balance already contains the GST.
+
+The report checks submitted opening evidence against active opening GL entries.
+It uses each tax line's Account, or the company's existing AU Simpler BAS Report Setup mapping.
+This mapping also supports the Full reporting method. Missing mappings or absent opening GST entries block BAS validation.
+Other differences produce review warnings. They can represent earlier BAS liabilities, adjustments, incomplete imports or duplicates.
+Ledger changes also change the report fingerprint. Recalculate a draft before validating it.
+
+**Review GST Ledger** shows opening evidence, selected GST account balances and period movements beside the BAS amount.
+It includes links to native vouchers and the General Ledger.
+The view requires unrestricted GL access. Users with ledger restrictions can use the native General Ledger for their permitted entries.
+Amounts use credit less debit, so purchase GST credits have a negative sign.
+This view does not certify the complete GST reconciliation or classify ATO remittances automatically.
+Reconcile earlier lodged BAS, ATO payments, accounts outside the selected GST accounts and other adjustments against their source records.
+Differences between cash BAS and accrual ledger balances are expected while invoices remain unpaid.
 
 ### Ordinary transactions
 

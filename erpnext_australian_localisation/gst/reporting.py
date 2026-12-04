@@ -16,6 +16,7 @@ from frappe.utils import (
 
 from .configuration import get_basis_for_period, get_basis_periods
 from .engine import VERSION, calculate
+from .ledger_review import opening_review
 from .money import decimal, fingerprint
 from .sources import load_sources
 
@@ -42,6 +43,9 @@ def calculate_report(doc):
 		evidence=bundle.evidence,
 		diagnostics=bundle.diagnostics,
 	)
+	opening_rows, opening_issues = opening_review(doc.company, doc.end_date)
+	result.diagnostics.extend(opening_issues)
+	result.input_fingerprint = fingerprint((result.input_fingerprint, opening_rows, opening_issues))
 	if result.totals.get("7A"):
 		frequency = frappe.db.get_value(
 			"AU BAS Reporting Period", {"company": doc.company}, "reporting_period"

@@ -19,17 +19,22 @@ async function setup_gst_import(frm) {
 	}
 }
 
-function review_gst_import(frm) {
+async function review_gst_import(frm) {
 	const tool = JSON.parse(JSON.stringify(frm.doc));
 	if (!tool.invoices?.length) {
 		frappe.msgprint(__("Add the opening invoices to the table first."));
 		return;
 	}
+	const { message: setup } = await frappe.db.get_value(
+		"AU Simpler BAS Report Setup",
+		{ company: tool.company },
+		["account_1a", "account_1b"]
+	);
 	const fields = [
 		{
 			fieldtype: "HTML",
 			options: `<p>${__(
-				"Review the tax composition of each opening balance, including zero GST and any amounts already reported. Totals are copied from your opening rows. This action submits the invoices and GST evidence together; it does not send migration emails."
+				"This action posts unreported GST to the selected ledger accounts, keeps the invoice total unchanged and submits the GST evidence. GST must not also be included in an opening journal. For previously reported GST or a complete opening trial balance, use the native opening importer and reconcile the existing GST balances. No migration emails are sent."
 			)}</p>`
 		}
 	];
@@ -89,6 +94,8 @@ function review_gst_import(frm) {
 					{
 						bas_label: tool.invoice_type === "Sales" ? "1A" : "1B",
 						amount: 0,
+						account:
+							setup?.[tool.invoice_type === "Sales" ? "account_1a" : "account_1b"],
 						previously_attributed_amount: 0
 					}
 				],
@@ -100,7 +107,7 @@ function review_gst_import(frm) {
 						options: "G1\nG2\nG3\nG4\nG10\nG11\nG13\nG14\nG15\n1A\n1B",
 						in_list_view: 1,
 						reqd: 1,
-						columns: 3
+						columns: 2
 					},
 					{
 						fieldname: "amount",
@@ -108,7 +115,7 @@ function review_gst_import(frm) {
 						fieldtype: "Currency",
 						options: "AUD",
 						in_list_view: 1,
-						columns: 3
+						columns: 2
 					},
 					{
 						fieldname: "previously_attributed_amount",
@@ -116,7 +123,24 @@ function review_gst_import(frm) {
 						fieldtype: "Currency",
 						options: "AUD",
 						in_list_view: 1,
-						columns: 4
+						columns: 2
+					},
+					{
+						fieldname: "account",
+						label: __("GST Ledger Account"),
+						fieldtype: "Link",
+						options: "Account",
+						in_list_view: 1,
+						columns: 4,
+						get_query: () => ({
+							filters: {
+								company: tool.company,
+								account_type: "Tax",
+								is_group: 0,
+								disabled: 0,
+								report_type: "Balance Sheet"
+							}
+						})
 					}
 				]
 			}
@@ -126,7 +150,7 @@ function review_gst_import(frm) {
 		fieldname: "confirmed",
 		fieldtype: "Check",
 		label: __(
-			"I reviewed the amounts, GST classification and previous reporting for every invoice."
+			"I reviewed the amounts and accounts, and this GST is not already included in opening balances."
 		),
 		reqd: 1
 	});
