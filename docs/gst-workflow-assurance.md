@@ -1,6 +1,6 @@
 # GST workflow assurance
 
-Status: implementation in an isolated repair branch; not deployed.
+Status: tested on an isolated site and deployed to the approved local site on 5 December 2026.
 
 The acceptance standard is a complete bookkeeping journey, including the entry
 screen, native ledger, reconciliation, BAS attribution, corrections and audit.
@@ -80,9 +80,7 @@ native workflow test. Screen checks must exercise the same server validation.
 
 ## Results and limitations — 5 December 2026
 
-- The complete isolated suite passed 164 tests. The final 29-test journal run also passed, including the added inherited-AUD
-  regression. This covers 165 distinct passing tests across the full and
-  targeted runs. Logs are retained in the private local review bundle.
+- After merging upstream version-16 (`cf80e6d`), the full isolated suite and upstream invoice regressions passed **174 tests**. Three separate migration tests also passed. Logs are retained in the private local review bundle.
 - Native purchase tests cover full/private/mixed costs, partial payment,
   input-taxed costs, partial returns, cancellation, manual tax rows, zero-net tax
   splits, company opt-out and contradictory flags. Return eligibility cannot
@@ -113,21 +111,20 @@ currency cost allocations remain guarded, as described in the reporting guide.
 
 ## Upgrade boundary
 
-Only the synthetic site has received schema migration. No live financial record
-was created, changed, cancelled, submitted or reconciled during this repair.
-The user approved two live read-only comparisons; detailed results stay in the
-private project review bundle, not in this public fork.
+The approved local deployment added the two optional Custom Fields and updated
+the tax-code catalogue metadata. A separately reviewed six-row classification
+migration updated five existing journals, with five native Version audit records.
+All 39 checked accounting/master tables retained their financial values and row
+counts; both comparison quarters retained their G1, G4 and 1A totals and passed
+validation. The project keeps the exact record identifiers and hashes privately.
 
-Both comparison quarters retain their original G1, G4 and 1A values. The stronger
-coverage check identifies five older confirmed agency-reimbursement journals.
-A simulated six-row AUNOSCOPE classification clears all five diagnostics without
-changing any totals. Applying those saved row tags requires a separately approved,
-project-specific migration with expected-value checks and native audit history.
-Personal journal names and backfill instructions do not belong in this app's
-installation patch. Submitted BAS snapshots and existing evidence stay intact.
+The general app patch does not reclassify historical journals. Site-specific
+backfills must check expected values, retain audit history and verify that ledger
+and reconciliation data are unchanged. Submitted BAS snapshots and existing
+evidence stay intact. Normal installed-app migration hooks also refreshed two
+non-accounting setup records; these are listed in the private deployment audit.
 
-For local deployment, review both source branches, the two Custom Fields, tax
-catalogue metadata and the six-row migration manifest. Migrate and build only
-after approval. Re-run the comparison and verify Banking and Desk on the target.
-Cloud release remains subject to the project's clean-host image rehearsal.
-
+The Banking interface requires the companion ERPNext source change and a frontend
+build. Desk uses this app's native form extension. Review both branches and the
+schema before deployment, then verify controls and report comparisons on the
+target site. Cloud release remains subject to a clean-host image rehearsal.

@@ -15,7 +15,7 @@ workflow. **Review GST Ledger** compares the selected GST accounts with BAS and 
 evidence. Missing opening GST entries block BAS validation. These extensions add no
 stored fields or DocTypes.
 
-The isolated workflow repair adds GST treatment and preview to native journals
+The workflow extension adds GST treatment and preview to native journals
 and the ERPNext Banking entry screen. Routine bank interest and purchases no
 longer require separate reporting evidence. Two reviewed optional fields extend
 Account and Journal Entry Account. Ordinary private/input-taxed purchase GST is
