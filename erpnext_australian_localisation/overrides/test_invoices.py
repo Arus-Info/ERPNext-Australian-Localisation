@@ -66,6 +66,7 @@ class TestPurchaseGSTEligibility(TestCase):
 			]
 
 		with (
+			patch.object(invoices, "is_enabled", return_value=True),
 			patch.object(frappe.db, "get_value", side_effect=get_value),
 			patch.object(frappe, "get_all", side_effect=labels),
 			patch.object(frappe, "new_doc", side_effect=new_doc),
@@ -111,14 +112,17 @@ class TestExemptItemTaxTemplateValidation(TestCase):
 	NON_EXEMPT = "GST 10%"
 	EXEMPT = "GST Exempt"
 
-	def validate(self, doctype, **item):
-		doc = SimpleNamespace(doctype=doctype, items=[Row(**item)])
+	def validate(self, doctype, enabled=True, **item):
+		doc = SimpleNamespace(doctype=doctype, company="Example", items=[Row(**item)])
 
 		def exists(doctype, filters):
 			self.assertEqual(doctype, "Item Tax Template Detail")
 			return filters["parent"] == self.NON_EXEMPT
 
-		with patch.object(frappe.db, "exists", side_effect=exists):
+		with (
+			patch.object(invoices, "is_enabled", return_value=enabled),
+			patch.object(frappe.db, "exists", side_effect=exists),
+		):
 			invoices.on_save(doc, "validate")
 
 	def test_ordinary_items_may_use_non_exempt_template(self):
@@ -130,8 +134,6 @@ class TestExemptItemTaxTemplateValidation(TestCase):
 	def test_flagged_items_require_a_template(self):
 		cases = [
 			("Sales Invoice", {"input_taxed": 1}),
-			("Purchase Invoice", {"input_taxed": 1}),
-			("Purchase Invoice", {"private_use": 1}),
 		]
 		for doctype, flags in cases:
 			with self.subTest(doctype=doctype, **flags):
@@ -141,8 +143,6 @@ class TestExemptItemTaxTemplateValidation(TestCase):
 	def test_flagged_items_reject_non_exempt_template(self):
 		cases = [
 			("Sales Invoice", {"input_taxed": 1}),
-			("Purchase Invoice", {"input_taxed": 1}),
-			("Purchase Invoice", {"private_use": 1}),
 		]
 		for doctype, flags in cases:
 			with self.subTest(doctype=doctype, **flags):
@@ -152,3 +152,12 @@ class TestExemptItemTaxTemplateValidation(TestCase):
 
 	def test_sales_private_use_flag_is_ignored(self):
 		self.validate("Sales Invoice", private_use=1, item_tax_template=self.NON_EXEMPT)
+
+	def test_purchase_ineligibility_keeps_supplier_tax_template(self):
+		for flag in ("input_taxed", "private_use"):
+			for template in (None, self.NON_EXEMPT, self.EXEMPT):
+				with self.subTest(flag=flag, template=template):
+					self.validate("Purchase Invoice", item_tax_template=template, **{flag: 1})
+
+	def test_disabled_company_keeps_native_sales_validation(self):
+		self.validate("Sales Invoice", enabled=False, input_taxed=1, item_tax_template=None)

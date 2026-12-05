@@ -4,6 +4,9 @@
 # import frappe
 from frappe.model.document import Document
 
+from erpnext_australian_localisation.overrides.company import require_enabled
+
 
 class AUBASEntry(Document):
-	pass
+	def validate(self):
+		require_enabled(self.company)

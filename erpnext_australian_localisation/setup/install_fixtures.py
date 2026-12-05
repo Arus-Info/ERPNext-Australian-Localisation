@@ -18,6 +18,11 @@ def get_au_tax_codes():
 	records = [
 		{
 			"doctype": "AU Tax Code",
+			"tax_code": "AUNOSCOPE",
+			"tax_description": "Outside BAS scope",
+		},
+		{
+			"doctype": "AU Tax Code",
 			"tax_code": "AUSGST",
 			"tax_description": "Sales GST",
 		},

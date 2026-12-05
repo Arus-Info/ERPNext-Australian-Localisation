@@ -1,0 +1,61 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "ERPNext Australian Localisation",
+ "name": "AU GST Reporting Evidence Line",
+ "field_order": [
+  "bas_label",
+  "amount",
+  "previously_attributed_amount",
+  "tax_code",
+  "account"
+ ],
+ "fields": [
+  {
+   "fieldname": "bas_label",
+   "fieldtype": "Link",
+   "label": "BAS Label",
+   "options": "AU BAS Label",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount (AUD)",
+   "options": "AUD",
+   "reqd": 1,
+   "in_list_view": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "previously_attributed_amount",
+   "fieldtype": "Currency",
+   "label": "Previously Attributed (AUD)",
+   "options": "AUD",
+   "default": "0",
+   "precision": "2",
+   "description": "Opening evidence only: the amount already attributed before the opening date."
+  },
+  {
+   "fieldname": "tax_code",
+   "fieldtype": "Link",
+   "label": "Tax Code",
+   "options": "AU Tax Code",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "label": "Account",
+   "options": "Account"
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "istable": 1,
+ "editable_grid": 1
+}

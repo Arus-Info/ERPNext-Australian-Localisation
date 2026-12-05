@@ -4,8 +4,27 @@
 import frappe
 from frappe.model.document import Document
 
+from erpnext_australian_localisation.gst.configuration import validate_basis_periods
+from erpnext_australian_localisation.overrides.company import require_enabled
+
 
 class AULocalisationSettings(Document):
+	def validate(self):
+		old = self.get_doc_before_save()
+		previous = (
+			{r.company: (r.reporting_period, r.reporting_method) for r in old.bas_reporting_period}
+			if old
+			else {}
+		)
+		companies = set()
+		for row in self.bas_reporting_period:
+			if row.company in companies:
+				frappe.throw(frappe._("Only one BAS reporting period is allowed per company."))
+			companies.add(row.company)
+			if previous.get(row.company) != (row.reporting_period, row.reporting_method):
+				require_enabled(row.company)
+		validate_basis_periods(self, old)
+
 	def on_update(self):
 		frappe.cache.delete_keys("bootinfo")
 
@@ -35,6 +54,7 @@ def get_disabled_email_templates():
 
 @frappe.whitelist()
 def enable_email_templates():
+	frappe.get_doc("AU Localisation Settings").check_permission("write")
 	enabled = get_disabled_email_templates()
 	for template in enabled:
 		frappe.db.set_value("Email Template", template, "enabled", 1)

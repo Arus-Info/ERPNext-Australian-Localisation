@@ -1,5 +1,6 @@
 import frappe
 
+from erpnext_australian_localisation.overrides.company import is_enabled
 from erpnext_australian_localisation.overrides.invoices import (
 	create_au_bas_entries,
 	generate_bas_labels,
@@ -7,7 +8,7 @@ from erpnext_australian_localisation.overrides.invoices import (
 
 
 def on_update(doc, event):
-	if doc.docstatus == 0:
+	if doc.docstatus == 0 and is_enabled(doc.company):
 		tax_template = "AU Non Capital Purchase - GST"
 
 		if doc.taxes:
@@ -31,6 +32,8 @@ def on_update(doc, event):
 
 
 def before_submit(doc, event):
+	if not is_enabled(doc.company):
+		return
 	result = []
 
 	sum_depends_on = ["gst_offset_basis", "gst_offset_amount"]

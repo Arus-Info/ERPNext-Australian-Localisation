@@ -34,6 +34,16 @@
  "owner": "Administrator",
  "permissions": [
   {
+   "read": 1,
+   "select": 1,
+   "role": "Accounts User"
+  },
+  {
+   "read": 1,
+   "select": 1,
+   "role": "Accounts Manager"
+  },
+  {
    "create": 1,
    "delete": 1,
    "export": 1,
@@ -45,6 +55,9 @@
   }
  ],
  "row_format": "Dynamic",
+ "title_field": "tax_description",
+ "show_title_field_in_link": 1,
+ "search_fields": "tax_description",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

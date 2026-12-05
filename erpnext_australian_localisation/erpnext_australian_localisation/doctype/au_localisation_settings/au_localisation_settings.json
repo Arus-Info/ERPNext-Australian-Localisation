@@ -12,7 +12,9 @@
   "section_break_lmnb",
   "remittance_advice_template",
   "column_break_rmpt",
-  "payment_receipt_template"
+  "payment_receipt_template",
+  "gst_basis_section",
+  "gst_basis_periods"
  ],
  "fields": [
   {
@@ -56,6 +58,18 @@
    "fieldtype": "Link",
    "label": "Payment Receipt Template",
    "options": "Email Template"
+  },
+  {
+   "fieldname": "gst_basis_section",
+   "fieldtype": "Section Break",
+   "label": "GST Accounting Basis"
+  },
+  {
+   "fieldname": "gst_basis_periods",
+   "fieldtype": "Table",
+   "label": "GST Accounting Basis History",
+   "options": "AU GST Basis Period",
+   "description": "Record the basis agreed with the ATO. Each row applies from its effective date until the next row for that company."
   }
  ],
  "grid_page_length": 50,
