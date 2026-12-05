@@ -37,6 +37,7 @@ class NativeSources:
 		self.invoices = {}
 		self.sources = {}
 		self.diagnostics = []
+		self.unavailable_evidence = {}
 		self.reviewed = self.load_evidence()
 		self.openings = self.evidence_map("Opening tax position")
 		self.classifications = self.evidence_map(event_kind="Source classification")
@@ -70,6 +71,7 @@ class NativeSources:
 			self.payments.embedded(doc)
 		for key, source in self.sources.items():
 			self.sources[key] = replace(source, settlements=tuple(self.payments.settlements[key]))
+		self.sources.update(self.payments.direct_sources)
 		self.diagnostics.extend(self.profiles.diagnostics)
 		self.diagnostics.extend(self.payments.diagnostics)
 		evidence = self.events()
@@ -267,6 +269,12 @@ class NativeSources:
 		key = (issue.doctype, issue.name)
 		if key in discarded:
 			return False
+		if (
+			issue.code == "cancelled_evidence_source"
+			and key not in active_payments
+			and self.unavailable_evidence.get(key, self.start_date) < self.start_date
+		):
+			return False
 		doc = self.payments.documents.get(key)
 		if doc and getdate(doc.posting_date) < self.start_date and key not in active_payments:
 			return False
@@ -290,6 +298,9 @@ class NativeSources:
 			if doc.get("source_type") and doc.get("source_name"):
 				status = frappe.db.get_value(doc.source_type, doc.source_name, "docstatus")
 				if status != 1:
+					key = (doc.source_type, doc.source_name)
+					when = getdate(doc.effective_date)
+					self.unavailable_evidence[key] = max(when, self.unavailable_evidence.get(key, when))
 					self.diagnostics.append(
 						Diagnostic(
 							"cancelled_evidence_source",

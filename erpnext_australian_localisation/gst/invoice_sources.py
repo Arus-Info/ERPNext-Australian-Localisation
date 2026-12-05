@@ -74,12 +74,12 @@ class InvoiceSources:
 		return tuple(result)
 
 	def split_tax(self, doc, row, allocation, sales, value):
-		if not value:
-			return []
 		items = {item.name: item for item in doc.get("items", [])}
 		codes = {name: self.tax_code(doc, item, sales) for name, item in items.items()}
 		details = [part for part in (doc.get("item_wise_tax_details") or []) if part.tax_row == row.name]
 		if not details:
+			if not value:
+				return []
 			if len(set(codes.values())) > 1:
 				self.diagnostics.append(
 					Diagnostic(

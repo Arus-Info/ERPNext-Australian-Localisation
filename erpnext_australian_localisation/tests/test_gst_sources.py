@@ -466,11 +466,28 @@ class TestGSTSources(TestCase):
 		self.assertIn(("Sales Invoice", "OLD"), reader.sources)
 		self.assertIn("missing_tax_classification", [issue.code for issue in reader.diagnostics])
 
+	def test_unrelated_old_cancelled_evidence_does_not_block_a_later_period(self):
+		reader = self.history_reader()
+		key = ("Journal Entry", "CANCELLED-OLD")
+		reader.unavailable_evidence[key] = date(2026, 5, 1)
+		reader.diagnostics.append(Diagnostic("cancelled_evidence_source", "Old evidence", *key))
+		reader.scope_history()
+		self.assertEqual(reader.diagnostics, [])
+
+	def test_current_cancelled_evidence_remains_a_blocking_issue(self):
+		reader = self.history_reader()
+		key = ("Journal Entry", "CANCELLED-CURRENT")
+		reader.unavailable_evidence[key] = date(2026, 8, 1)
+		reader.diagnostics.append(Diagnostic("cancelled_evidence_source", "Current evidence", *key))
+		reader.scope_history()
+		self.assertEqual([d.code for d in reader.diagnostics], ["cancelled_evidence_source"])
+
 	def history_reader(self):
 		reader = NativeSources.__new__(NativeSources)
 		reader.start_date, reader.end_date = date(2026, 7, 1), date(2026, 9, 30)
 		reader.basis_periods = (BasisPeriod(reader.start_date, "Cash"),)
 		reader.reviewed = []
+		reader.unavailable_evidence = {}
 		reader.sources = {
 			("Sales Invoice", "OLD"): Source(
 				"Sales Invoice",

@@ -36,6 +36,13 @@ def schema(source):
 def check():
 	expected = declarations(upstream("show", BASE + ":" + CUSTOM_FIELDS))
 	actual = declarations((ROOT / CUSTOM_FIELDS).read_text())
+	review = json.loads((ROOT / "docs/gst-schema.json").read_text())
+	for doctype, additions in review.get("custom_fields", {}).items():
+		assert doctype not in expected["CUSTOM_FIELDS"], "Expected an extension of an existing declaration"
+		expected["CUSTOM_FIELDS"][doctype] = additions
+	for doctype, changes in review.get("custom_field_property_changes", {}).items():
+		for field in expected["CUSTOM_FIELDS"][doctype]:
+			field.update(changes.get(field["fieldname"], {}))
 	(switch,) = actual["CUSTOM_FIELDS"].pop("Company")
 	assert (switch["fieldname"], switch["fieldtype"], switch["default"]) == (
 		"enable_australian_localisation",
@@ -54,7 +61,6 @@ def check():
 		for p in (ROOT / APP).glob(pattern)
 		if p.stem == p.parent.name
 	}
-	review = json.loads((ROOT / "docs/gst-schema.json").read_text())
 	for path, additions in review["extended_doctypes"].items():
 		name, single, child, fields = baseline[path]
 		baseline[path] = (name, single, child, fields + [tuple(f) for f in additions])

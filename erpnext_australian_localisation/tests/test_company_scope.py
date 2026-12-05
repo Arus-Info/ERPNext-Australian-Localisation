@@ -17,6 +17,21 @@ from erpnext_australian_localisation.tasks.bas_report import create_scheduled_ba
 
 
 class TestCompanyScope(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		frappe.get_doc(
+			dict(
+				doctype="Company",
+				company_name="_Test AU Scope Company",
+				abbr="_ASC",
+				default_currency="AUD",
+				country="Australia",
+				chart_of_accounts="Australia - Chart of Accounts with Account Numbers",
+				enable_australian_localisation=0,
+			)
+		).insert()
+
 	def set_gst_basis(self, company):
 		settings = frappe.get_doc("AU Localisation Settings")
 		if not any(row.company == company for row in settings.gst_basis_periods):
@@ -40,7 +55,7 @@ class TestCompanyScope(IntegrationTestCase):
 		frappe.clear_cache()
 
 	def test_opt_in_and_opt_out(self):
-		doc = frappe.get_doc("Company", "_Test AU Company")
+		doc = frappe.get_doc("Company", "_Test AU Scope Company")
 		self.assertFalse(is_enabled(doc.name))
 		filters = json.dumps(
 			{
@@ -68,7 +83,7 @@ class TestCompanyScope(IntegrationTestCase):
 			self.assertEqual(frappe.db.count("AU Simpler BAS Report Setup", {"company": doc.name}), 1)
 
 	def test_saving_company_preserves_reporting_choice(self):
-		company = frappe.get_doc("Company", "_Test AU Company")
+		company = frappe.get_doc("Company", "_Test AU Scope Company")
 		company.enable_australian_localisation = 1
 		company.save()
 		settings = frappe.get_doc("AU Localisation Settings")
@@ -93,7 +108,7 @@ class TestCompanyScope(IntegrationTestCase):
 			doc.insert()
 
 	def test_bas_settings_and_scheduling(self):
-		company = frappe.get_doc("Company", "_Test AU Company")
+		company = frappe.get_doc("Company", "_Test AU Scope Company")
 		self.assertFalse(frappe.db.exists("AU BAS Reporting Period", {"company": company.name}))
 		report = frappe.get_doc(
 			{
@@ -128,7 +143,7 @@ class TestCompanyScope(IntegrationTestCase):
 		)
 
 	def test_cancel_cleans_only_matching_voucher(self):
-		company = "_Test AU Company"
+		company = "_Test AU Scope Company"
 		for name, doctype in [("scope-sale", "Sales Invoice"), ("scope-purchase", "Purchase Invoice")]:
 			# Two voucher types can use the same document name.
 			doc = frappe.new_doc("AU BAS Entry")
@@ -139,7 +154,7 @@ class TestCompanyScope(IntegrationTestCase):
 		self.assertTrue(frappe.db.exists("AU BAS Entry", "scope-purchase"))
 
 	def test_import_requires_an_enabled_book_and_its_bank_account(self):
-		company = frappe.get_doc("Company", "_Test AU Company")
+		company = frappe.get_doc("Company", "_Test AU Scope Company")
 		company.enable_australian_localisation = 0
 		company.save()
 		doc = frappe._dict(
@@ -154,7 +169,7 @@ class TestCompanyScope(IntegrationTestCase):
 		company.save()
 
 	def test_post_and_cancel_sales_invoices(self):
-		company = frappe.get_doc("Company", "_Test AU Company")
+		company = frappe.get_doc("Company", "_Test AU Scope Company")
 		customer = frappe.get_doc(
 			{
 				"doctype": "Customer",
@@ -233,7 +248,7 @@ class TestCompanyScope(IntegrationTestCase):
 			self.assertFalse(frappe.db.exists("AU BAS Entry", bas_filter))
 
 	def test_purchase_gst_in_both_bas_formats(self):
-		company = frappe.get_doc("Company", "_Test AU Company")
+		company = frappe.get_doc("Company", "_Test AU Scope Company")
 		company.enable_australian_localisation = 1
 		company.save()
 		supplier = frappe.get_doc(
@@ -309,7 +324,7 @@ class TestCompanyScope(IntegrationTestCase):
 	def test_shared_party_uses_its_company_context(self):
 		from erpnext_australian_localisation.overrides.bank_details_validation import validate_party
 
-		company = frappe.get_doc("Company", "_Test AU Company")
+		company = frappe.get_doc("Company", "_Test AU Scope Company")
 		employee = frappe._dict(doctype="Employee", company=company.name, branch_code="invalid")
 		validate_party(employee)
 		company.enable_australian_localisation = 1

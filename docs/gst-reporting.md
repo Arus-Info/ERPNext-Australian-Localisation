@@ -146,6 +146,62 @@ Both report formats use the same G1, 1A and 1B results. Full BAS also presents t
 additional sales and purchase classifications. Details retain cents; BAS totals
 omit cents. The net GST amount includes 7A and preserves payable/refund direction.
 
+### Bank entries and direct journals
+
+For an enabled Australian company, choose **GST treatment** on each non-bank
+line in Banking's **Bank Entry** dialog. **Preview GST** shows the native ledger
+postings before submission. The bank amount stays fixed; a tax-inclusive A$110
+purchase produces expense A$100, input GST A$10 and bank credit A$110.
+Submission calculates again from the current inputs, posts the native Journal
+Entry and performs native bank reconciliation. A preview cannot authorise stale
+amounts. Bulk entry uses one explicit treatment for all selected transactions;
+use separate batches for different treatments.
+
+Account's **Default AU Tax Treatment** is optional. It supplies a draft suggestion,
+which the user can change for the actual transaction. Reports read the saved
+journal-row treatment, never a changed account default. Bank interest uses
+input-taxed sales treatment: G1/G4, with no GST at 1A. Loan principal and confirmed
+agency reimbursements use **Outside BAS scope**.
+
+On a native Journal Entry, **Calculate GST** previews the tax-inclusive or
+exclusive calculation before applying it to the draft. It does not submit the
+journal. Correctly classified routine journals need no AU GST Reporting Evidence
+record. Existing reviewed evidence keeps precedence so older entries are not
+counted twice. The calculator supports AUD bank/cash entries; foreign-currency
+and partially funded journals require the invoice or reviewed-adjustment path.
+
+An incomplete journal cannot silently pass BAS. An Accounts Manager can use
+**Submit for GST review** on an unchanged saved draft, provide a reason and post
+a native journal while retaining a blocking BAS diagnostic. The action does not
+bypass a wrong GST rate or amount which would otherwise look reportable.
+
+### Private and input-taxed expense purchases
+
+On ordinary non-stock Purchase Invoice lines, **Private Use** and **Input Taxed**
+mean the supplier's GST is not claimable. They do not change the supplier's tax
+rate or total. A company-scoped Purchase Invoice extension uses native item-wise
+tax allocations to move this GST from input GST to the selected cost account.
+The item and tax-row accounting dimensions are retained. For private spending,
+select the appropriate owner-drawings account where required; a BAS exclusion
+does not make private spending deductible for income tax.
+
+A mixed A$220 bill can therefore post A$100 business cost, A$110 private cost,
+A$10 input GST and A$220 payable. Only the A$10 is eligible for 1B, with timing
+controlled by the selected GST basis. Returns preserve the original item's
+eligibility and reverse the native ledger treatment. Existing posted invoices
+are not rewritten.
+
+The automatic cost allocation is limited to ordinary purchases in company
+currency using the configured input-GST account. Non-creditable stock, fixed
+assets, deferred expenses, receipt-linked valuations and foreign-currency costs
+require reviewed native valuation/currency treatment before submission. Reposting
+a non-creditable invoice is also blocked pending an explicit correction review;
+a return against an older inconsistent GST ledger is stopped. These are explicit
+unsupported cases, not claims of full investment, inventory or payroll coverage.
+
+References: [ATO credit eligibility](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/claiming-gst-credits/when-you-can-claim-a-gst-credit)
+and [GST in cost deductions](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/claiming-gst-credits/effect-of-gst-credits-on-income-tax-deductions).
+
 ## When reviewed evidence is needed
 
 **AU GST Reporting Evidence** supplies facts that an accounting entry cannot

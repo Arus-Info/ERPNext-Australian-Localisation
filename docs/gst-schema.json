@@ -1,5 +1,38 @@
 {
-  "version": 1,
+  "version": 2,
+  "custom_fields": {
+    "Account": [
+      {
+        "fieldname": "au_tax_code",
+        "label": "Default AU Tax Treatment",
+        "fieldtype": "Link",
+        "options": "AU Tax Code",
+        "insert_after": "tax_rate",
+        "module": "ERPNext Australian Localisation",
+        "description": "Suggested treatment for new journal rows. Existing postings keep their saved treatment."
+      }
+    ],
+    "Journal Entry Account": [
+      {
+        "fieldname": "au_tax_code",
+        "label": "AU Tax Treatment",
+        "fieldtype": "Link",
+        "options": "AU Tax Code",
+        "insert_after": "account",
+        "in_list_view": 1,
+        "module": "ERPNext Australian Localisation",
+        "description": "Classifies this posting for Australian BAS. Calculate GST to prepare tax postings before submission."
+      }
+    ]
+  },
+  "custom_field_property_changes": {
+    "Sales Taxes and Charges": {
+      "au_tax_code": {
+        "read_only": 0,
+        "description": "Use AUNOSCOPE only for confirmed agency disbursements on Actual clearing-account charges. Other codes follow the tax template."
+      }
+    }
+  },
   "extended_doctypes": {
     "erpnext_australian_localisation/erpnext_australian_localisation/doctype/au_localisation_settings/au_localisation_settings.json": [
       [

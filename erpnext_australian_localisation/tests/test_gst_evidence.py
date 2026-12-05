@@ -84,6 +84,26 @@ class TestGSTEvidenceValidation(UnitTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				AUGSTReportingEvidence.validate_opening(evidence)
 
+	def test_settlement_classification_used_by_submitted_bas_cannot_be_cancelled(self):
+		evidence = frappe._dict(
+			name="DEDUCTION-REVIEW",
+			event_kind="Source classification",
+			source_type="Payment Entry",
+			source_name="PAY-WITH-FEE",
+		)
+
+		def report_links(doctype, filters, pluck):
+			if filters == {"settlement_type": "Payment Entry", "settlement_name": "PAY-WITH-FEE"}:
+				return ["SUBMITTED-BAS"]
+			return []
+
+		with (
+			patch(MODULE + ".frappe.get_all", side_effect=report_links),
+			patch(MODULE + ".frappe.db.exists", return_value="SUBMITTED-BAS"),
+		):
+			with self.assertRaises(frappe.ValidationError):
+				AUGSTReportingEvidence.check_submitted_reports(evidence)
+
 	def test_payment_consideration_is_not_capped_to_net_bank_receipt(self):
 		evidence = frappe._dict(
 			event_kind="Source classification",

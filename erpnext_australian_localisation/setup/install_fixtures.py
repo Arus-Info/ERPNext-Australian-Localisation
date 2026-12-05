@@ -19,7 +19,7 @@ def get_au_tax_codes():
 		{
 			"doctype": "AU Tax Code",
 			"tax_code": "AUNOSCOPE",
-			"tax_description": "Outside BAS scope - agency disbursements",
+			"tax_description": "Outside BAS scope",
 		},
 		{
 			"doctype": "AU Tax Code",

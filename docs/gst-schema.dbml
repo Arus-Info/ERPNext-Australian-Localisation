@@ -2,6 +2,14 @@
 // Exact reviewed field inventory: gst-schema.json.
 // Reports and evidence are reporting records; they never post GL or Payment Ledger entries.
 
+Table Account [note: "Existing ERPNext table: fork-added default for new journal rows"] {
+  au_tax_code varchar [note: "Link: AU Tax Code; does not reclassify posted history"]
+}
+
+Table "Journal Entry Account" [note: "Existing ERPNext child table: fork-added saved classification"] {
+  au_tax_code varchar [note: "Link: AU Tax Code; monetary values stay in native debit/credit fields"]
+}
+
 Table "AU Localisation Settings" [note: "Existing upstream table: added fields only"] {
   "gst_basis_periods" varchar [note: "Table: AU GST Basis Period"]
 }

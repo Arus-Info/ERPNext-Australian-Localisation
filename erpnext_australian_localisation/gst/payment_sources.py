@@ -21,6 +21,8 @@ class PaymentSources:
 		self.documents = {}
 		self.linked_payments = set()
 		self.reviewed_consideration = set()
+		self.direct_sources = {}
+		self.journal_sources = None
 
 	def load(self):
 		for doctype, handler in (("Payment Entry", self.payment), ("Journal Entry", self.journal)):
@@ -132,21 +134,37 @@ class PaymentSources:
 	def journal(self, doc):
 		if doc.get("is_opening") == "Yes":
 			return
+		from .journal_sources import ACCOUNTING_ONLY_VOUCHERS
+
 		bank_rows = [
 			row
 			for row in doc.get("accounts", [])
 			if self.cash_account(row.account) and (amount(row.get("debit")) or amount(row.get("credit")))
 		]
+		if not bank_rows and doc.get("voucher_type") in ACCOUNTING_ONLY_VOUCHERS:
+			return
+		key = (doc.doctype, doc.name)
+		if key not in self.classifications and any(row.get("au_tax_code") for row in doc.get("accounts", [])):
+			from .journal_sources import JournalSources
+
+			if self.journal_sources is None:
+				self.journal_sources = JournalSources()
+			before = len(self.journal_sources.diagnostics)
+			if source := self.journal_sources.source(doc):
+				self.direct_sources[key] = source
+			self.diagnostics.extend(self.journal_sources.diagnostics[before:])
+			return
 		if not bank_rows:
 			# Native credit-note allocation journals contain no cash movement.
-			self.noncash_allocations(doc)
+			if self.noncash_allocations(doc):
+				return
 			if (doc.doctype, doc.name) not in self.classifications and any(
 				self.tax_relevant_account(row.account) for row in doc.get("accounts", [])
 			):
 				self.issue(
 					doc,
 					"journal_tax_classification",
-					"A noncash income, expense or tax journal needs reviewed BAS treatment.",
+					"This journal has no bank or cash movement. Review its GST attribution; posting an accounting adjustment does not itself establish a GST event.",
 				)
 			return
 		other_rows = [row for row in doc.accounts if row not in bank_rows]
@@ -193,6 +211,11 @@ class PaymentSources:
 				rows.append((row, invoice))
 		if len(rows) < 2:
 			return
+		invoice_rows = {id(row) for row, _ in rows}
+		allocation_only = all(
+			id(row) in invoice_rows or not (amount(row.get("debit")) or amount(row.get("credit")))
+			for row in doc.get("accounts", [])
+		)
 		invoices = {(invoice.doctype, invoice.name): invoice for _, invoice in rows}
 		originals = {key for key, invoice in invoices.items() if not invoice.get("is_return")}
 		returns = [invoice for invoice in invoices.values() if invoice.get("is_return")]
@@ -201,7 +224,7 @@ class PaymentSources:
 			and returns
 			and all((invoice.doctype, invoice.get("return_against")) in originals for invoice in returns)
 		):
-			return
+			return allocation_only
 		key = (doc.doctype, doc.name)
 		if key not in self.classifications:
 			self.issue(
@@ -209,7 +232,7 @@ class PaymentSources:
 				"noncash_offset_review",
 				"Cross-invoice credits or contra allocations need reviewed consideration and GST attribution.",
 			)
-			return
+			return allocation_only
 		for row, invoice in rows:
 			value = amount(row.get("credit_in_account_currency")) - amount(
 				row.get("debit_in_account_currency")
@@ -218,6 +241,7 @@ class PaymentSources:
 				value = -value
 			self.add(invoice, doc, value, row.name, self.classifications[key].effective_date)
 		self.linked_payments.add(key)
+		return allocation_only
 
 	def embedded(self, doc):
 		if getdate(doc.posting_date) > self.end_date:
@@ -257,4 +281,8 @@ class PaymentSources:
 	@staticmethod
 	def tax_relevant_account(account):
 		values = frappe.get_cached_value("Account", account, ["root_type", "account_type"], as_dict=True)
-		return values.root_type in ("Income", "Expense") or values.account_type == "Tax"
+		return (
+			values.root_type in ("Income", "Expense")
+			or values.account_type == "Tax"
+			or (values.root_type in ("Asset", "Liability") and values.account_type not in ("Bank", "Cash"))
+		)

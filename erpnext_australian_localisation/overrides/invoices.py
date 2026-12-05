@@ -8,6 +8,12 @@ from erpnext_australian_localisation.overrides.company import is_enabled
 def before_submit(doc, event):
 	if not is_enabled(doc.company):
 		return
+	if doc.doctype == "Purchase Invoice":
+		for item in doc.items:
+			if item.get("input_taxed"):
+				item.au_tax_code = "AUPINPTAX"
+			elif item.get("private_use"):
+				item.au_tax_code = "AUPPVTUSE"
 	if doc.taxes_and_charges:
 		result = []
 		if doc.doctype in ["Sales Invoice"]:

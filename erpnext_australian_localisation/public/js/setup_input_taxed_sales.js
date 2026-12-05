@@ -82,7 +82,6 @@ function update_sales_item_tax_template(frm, cdt, cdn) {
 }
 
 function update_purchase_item_tax_template(frm, cdt, cdn) {
-	const company = frm.doc.company;
 	const row = locals[cdt][cdn];
 	if (row.input_taxed && row.private_use) {
 		frappe.model.set_value(cdt, cdn, "input_taxed", 0);
@@ -93,17 +92,6 @@ function update_purchase_item_tax_template(frm, cdt, cdn) {
 				[cdt]
 			)
 		);
-	} else if (!row.input_taxed && !row.private_use) {
-		get_item_tax_template(frm, cdt, cdn);
-	} else {
-		frappe.db
-			.get_list("Item Tax Template", {
-				filters: { title: "GST Exempt Purchase", company: frm.doc.company },
-				pluck: "name"
-			})
-			.then((data) => {
-				if (frm.doc.company !== company) return;
-				frappe.model.set_value(cdt, cdn, "item_tax_template", data[0]);
-			});
 	}
+	// Claim eligibility does not change the GST charged by the supplier.
 }

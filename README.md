@@ -15,6 +15,14 @@ workflow. **Review GST Ledger** compares the selected GST accounts with BAS and 
 evidence. Missing opening GST entries block BAS validation. These extensions add no
 stored fields or DocTypes.
 
+The isolated workflow repair adds GST treatment and preview to native journals
+and the ERPNext Banking entry screen. Routine bank interest and purchases no
+longer require separate reporting evidence. Two reviewed optional fields extend
+Account and Journal Entry Account. Ordinary private/input-taxed purchase GST is
+costed without changing supplier totals. See the [workflow assurance and limits](docs/gst-workflow-assurance.md).
+The Banking interface change is a companion ERPNext fork change; updating this
+app alone does not add that Banking control.
+
 Confirmed agency disbursements can appear on the same invoice as services.
 Use the existing charge-row tax code **AUNOSCOPE** with an **Actual** charge to a
 balance-sheet clearing account. It remains payable but is excluded from BAS

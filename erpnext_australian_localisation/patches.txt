@@ -21,3 +21,4 @@ erpnext_australian_localisation.patches.add_gst_basis_reporting
 # Patches added in this section will be executed after doctypes are migrated
 
 erpnext_australian_localisation.patches.add_outside_bas_disbursements
+erpnext_australian_localisation.patches.add_journal_gst_treatment

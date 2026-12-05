@@ -8,7 +8,15 @@ This change extends the existing Australian localisation app. ERPNext continues 
 - **AU BAS Report** snapshots the basis, its effective date, calculation version and source fingerprint. Calculation issues stop silent finalisation. Added 7A tracks deferred import GST. G15 and missing G7/G15/G18 detail tables complete existing Full BAS calculations. G7 and G18 become generated, read-only totals.
 - **AU BAS Report Entry** links each result to its settlement and reviewed evidence, records the attribution reason and event identity, and preserves relevant allocation and currency conversion details.
 
-No fields are added to Company, Sales Invoice, Purchase Invoice, Payment Entry, Journal Entry or GL Entry. Existing generated AU BAS Entry records remain read-only tax classification. Evidence submission creates no ledger postings. Submitted reports are immutable; changed evidence invalidates affected drafts, and evidence already used by submitted reports requires a later adjustment rather than silent cancellation.
+The journal repair adds two fields to existing ERPNext tables: `Account.au_tax_code`
+is an optional default and `Journal Entry Account.au_tax_code` is the saved row
+classification. See [the reviewed workflow and DBML difference](gst-workflow-assurance.md).
+No new fields are added to Sales Invoice, Purchase Invoice, Payment Entry, the
+Journal Entry header or GL Entry. The earlier Company opt-in remains unchanged.
+Existing generated AU BAS Entry records remain read-only tax classification.
+Evidence submission creates no ledger postings. Submitted reports are immutable;
+changed evidence invalidates affected drafts, and evidence supporting submitted
+reports requires a later adjustment rather than silent cancellation.
 
 All evidence amounts are AUD. Foreign-currency evidence states its source currency and positive AUD conversion rate. Imported GST uses a unique declaration reference. A missing original tax breakdown, conversion decision or prior-attribution baseline remains a visible validation issue; the app does not infer it from a bank description.
 

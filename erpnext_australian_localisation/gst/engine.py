@@ -12,7 +12,7 @@ from decimal import Decimal
 from .models import CalculationResult, Detail, Diagnostic
 from .money import day, decimal, fingerprint, money
 
-VERSION = "1"
+VERSION = "2"
 
 
 def calculate(sources, basis_periods, start_date, end_date, evidence=(), diagnostics=()):

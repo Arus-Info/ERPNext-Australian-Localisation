@@ -230,7 +230,21 @@ class AUGSTReportingEvidence(Document):
 				frappe.throw(_("Submitted GST evidence already covers this source or declaration."))
 
 	def check_submitted_reports(self):
-		rows = frappe.get_all("AU BAS Report Entry", filters={"evidence": self.name}, pluck="parent")
+		filters = [{"evidence": self.name}]
+		if self.get("event_kind") == "Source classification" and self.get("source_name"):
+			# Consideration evidence can affect an invoice's settlement without becoming
+			# a second report event. Protect that dependency through the native voucher.
+			filters.extend(
+				[
+					{"voucher_type": self.source_type, "voucher_no": self.source_name},
+					{"settlement_type": self.source_type, "settlement_name": self.source_name},
+				]
+			)
+		rows = {
+			name
+			for query in filters
+			for name in frappe.get_all("AU BAS Report Entry", filters=query, pluck="parent")
+		}
 		if rows and frappe.db.exists("AU BAS Report", {"name": ("in", rows), "docstatus": 1}):
 			frappe.throw(
 				_(

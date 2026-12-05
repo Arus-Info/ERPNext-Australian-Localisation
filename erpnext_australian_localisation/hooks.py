@@ -56,6 +56,7 @@ before_tests = "erpnext_australian_localisation.tests.before_tests"
 # page_js = {"page" : "public/js/file.js"}
 
 doctype_js = {
+	"Journal Entry": "public/js/journal_entry.js",
 	"Opening Invoice Creation Tool": "public/js/opening_invoice_creation_tool.js",
 	"Bank Account": "public/js/bank_account.js",
 	"Item": "public/js/item.js",
@@ -176,7 +177,15 @@ before_uninstall = "erpnext_australian_localisation.uninstall.before_uninstall"
 # 	}
 # }
 
+extend_doctype_class = {
+	"Purchase Invoice": ["erpnext_australian_localisation.overrides.purchase_invoice.PurchaseGSTMixin"],
+}
+
 doc_events = {
+	"Journal Entry": {
+		"validate": "erpnext_australian_localisation.overrides.journal_entry.validate",
+		"before_submit": "erpnext_australian_localisation.overrides.journal_entry.before_submit",
+	},
 	"Sales Invoice": {
 		"before_submit": "erpnext_australian_localisation.overrides.invoices.before_submit",
 		"on_cancel": "erpnext_australian_localisation.overrides.invoices.on_cancel",
