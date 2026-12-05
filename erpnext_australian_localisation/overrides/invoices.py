@@ -1,5 +1,6 @@
 import frappe
 import pandas as pd
+from frappe import _
 
 from erpnext_australian_localisation.gst.disbursements import OUTSIDE_BAS_CODE, exclusion_error
 from erpnext_australian_localisation.overrides.company import is_enabled
@@ -53,13 +54,16 @@ def before_submit(doc, event):
 				if frappe.db.get_value("Account", tax.account_head, "account_type") == "Tax"
 				else "Subjected"
 			)
+			amount = round(tax.base_tax_amount_after_discount_amount, 2)
+			if doc.doctype == "Purchase Invoice" and tax.get("add_deduct_tax") == "Deduct":
+				amount = -amount
 			result.extend(
 				generate_bas_labels(
 					tax_management,
 					tax_allocation,
 					tax.au_tax_code,
 					tax.account_head,
-					round(tax.tax_amount_after_discount_amount, 2),
+					amount,
 					sum_depends_on[1],
 				)
 			)
@@ -172,3 +176,27 @@ def on_cancel(doc, event):
 	frappe.db.delete(
 		"AU BAS Entry", {"company": doc.company, "voucher_type": doc.doctype, "voucher_no": doc.name}
 	)
+
+
+def on_save(doc, event):
+	if doc.doctype != "Sales Invoice" or not is_enabled(doc.company):
+		return
+	# Purchase eligibility changes our claim, not the supplier's GST charge.
+	for item in doc.items:
+		if not item.input_taxed:
+			continue
+		if not item.item_tax_template:
+			frappe.throw(
+				_(
+					"Item Tax Template is mandatory when 'Input-taxed Sales' is checked, "
+					"because GST cannot be charged on these sales. "
+					"Please select an Exempt Item Tax Template."
+				)
+			)
+		if frappe.db.exists(
+			"Item Tax Template Detail",
+			{"parent": item.item_tax_template, "tax_rate": ["!=", 0]},
+		):
+			frappe.throw(
+				_("Item Tax Template must be Exempt only. Other Item Tax Templates are not allowed.")
+			)
