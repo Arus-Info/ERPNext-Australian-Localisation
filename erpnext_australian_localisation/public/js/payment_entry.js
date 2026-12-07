@@ -1,12 +1,26 @@
 frappe.ui.form.on("Payment Entry", {
-	refresh(frm) {
-		frm.print_doc = () => {
-			frm.meta.default_print_format = get_print_format(frm);
-			$(".print-preview-sidebar").find('[data-fieldname="print_format"] input').val("");
-
-			frappe.route_options = { frm };
-			frappe.set_route("print", frm.doctype, frm.doc.name);
-		};
+	company(frm) {
+		return frm.trigger("refresh");
+	},
+	async refresh(frm) {
+		const enabled = await au_localisation.form_enabled(frm);
+		if (frm._au_print_doc) {
+			frm.print_doc = frm._au_print_doc;
+			frm.meta.default_print_format = frm._au_previous_print_format;
+			delete frm._au_print_doc;
+			delete frm._au_previous_print_format;
+		}
+		if (enabled) {
+			frm._au_print_doc = frm.print_doc;
+			frm._au_previous_print_format = frm.meta.default_print_format;
+			frm.print_doc = () => {
+				frm.meta.default_print_format = get_print_format(frm);
+				$(".print-preview-sidebar").find('[data-fieldname="print_format"] input').val("");
+				frappe.route_options = { frm };
+				frappe.set_route("print", frm.doctype, frm.doc.name);
+			};
+		}
+		if (!enabled) return;
 
 		if (frm.doc.docstatus !== 1) return;
 

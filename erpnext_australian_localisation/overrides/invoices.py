@@ -2,8 +2,19 @@ import frappe
 import pandas as pd
 from frappe import _
 
+from erpnext_australian_localisation.gst.disbursements import OUTSIDE_BAS_CODE, exclusion_error
+from erpnext_australian_localisation.overrides.company import is_enabled
+
 
 def before_submit(doc, event):
+	if not is_enabled(doc.company):
+		return
+	if doc.doctype == "Purchase Invoice":
+		for item in doc.items:
+			if item.get("input_taxed"):
+				item.au_tax_code = "AUPINPTAX"
+			elif item.get("private_use"):
+				item.au_tax_code = "AUPPVTUSE"
 	if doc.taxes_and_charges:
 		result = []
 		if doc.doctype in ["Sales Invoice"]:
@@ -63,6 +74,8 @@ def before_submit(doc, event):
 # Generate BAS Labels for the given tax_allocation, au_tax_code and account
 def generate_bas_labels(tax_management, tax_allocation, au_tax_code, account, amount, amount_label):
 	res = []
+	if au_tax_code == OUTSIDE_BAS_CODE:
+		return res
 	if amount:
 		bas_labels = frappe.get_all(
 			"AU BAS Label Setup",
@@ -147,6 +160,10 @@ def update_tax_code_for_item(item, tax_template):
 
 # update au_tax_code for Taxes and Charges
 def update_tax_code_for_tax(tax, tax_template):
+	if tax.get("au_tax_code") == OUTSIDE_BAS_CODE:
+		if error := exclusion_error(tax):
+			frappe.throw(error)
+		return
 	tax_code = frappe.db.get_value(
 		"AU Tax Determination",
 		{"bp_tax_template": tax_template, "item_tax_template": ""},
@@ -156,36 +173,26 @@ def update_tax_code_for_tax(tax, tax_template):
 
 
 def on_cancel(doc, event):
-	bas_entries = frappe.get_list("AU BAS Entry", filters={"voucher_no": doc.name}, pluck="name")
-	for bas_entry in bas_entries:
-		frappe.delete_doc("AU BAS Entry", bas_entry, ignore_permissions=True)
+	frappe.db.delete(
+		"AU BAS Entry", {"company": doc.company, "voucher_type": doc.doctype, "voucher_no": doc.name}
+	)
 
 
 def on_save(doc, event):
+	if doc.doctype != "Sales Invoice" or not is_enabled(doc.company):
+		return
+	# Purchase eligibility changes our claim, not the supplier's GST charge.
 	for item in doc.items:
-		if doc.doctype == "Sales Invoice":
-			needs_exempt_template = item.input_taxed
-			mandatory_msg = _(
-				"Item Tax Template is mandatory when 'Input-taxed Sales' is checked, "
-				"because GST cannot be charged on these sales. "
-				"Please select an Exempt Item Tax Template."
-			)
-		elif doc.doctype == "Purchase Invoice":
-			needs_exempt_template = item.input_taxed or item.private_use
-			mandatory_msg = _(
-				"Item Tax Template is mandatory when 'Purchase for Input-taxed Sales' or "
-				"'Purchase for private use' is checked, because GST credit cannot be claimed "
-				"on these purchases. Please select an Exempt Item Tax Template."
-			)
-		else:
+		if not item.input_taxed:
 			continue
-
-		if not needs_exempt_template:
-			continue
-
 		if not item.item_tax_template:
-			frappe.throw(mandatory_msg)
-
+			frappe.throw(
+				_(
+					"Item Tax Template is mandatory when 'Input-taxed Sales' is checked, "
+					"because GST cannot be charged on these sales. "
+					"Please select an Exempt Item Tax Template."
+				)
+			)
 		if frappe.db.exists(
 			"Item Tax Template Detail",
 			{"parent": item.item_tax_template, "tax_rate": ["!=", 0]},

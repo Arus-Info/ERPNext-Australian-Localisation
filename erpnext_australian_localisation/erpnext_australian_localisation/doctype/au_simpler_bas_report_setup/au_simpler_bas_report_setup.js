@@ -3,6 +3,7 @@
 
 frappe.ui.form.on("AU Simpler BAS Report Setup", {
 	refresh(frm) {
+		frm.set_query("company", () => ({ filters: { country: "Australia", enable_australian_localisation: 1 } }));
 		frm.set_query("account", "accounts_g1", () => {
 			return {
 				filters: {

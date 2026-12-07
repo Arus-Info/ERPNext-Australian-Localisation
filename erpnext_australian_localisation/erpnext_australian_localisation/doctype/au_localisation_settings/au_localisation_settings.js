@@ -27,7 +27,7 @@ frappe.ui.form.on("AU Localisation Settings", {
 
 		frm.set_query("company", "bas_reporting_period", () => {
 			return {
-				filters: { country: "Australia" }
+				filters: { country: "Australia", enable_australian_localisation: 1 }
 			};
 		});
 
@@ -49,7 +49,8 @@ frappe.ui.form.on("AU Localisation Settings", {
 	after_save(frm) {
 		// sets latest values in frappe.boot for current user
 		// other users will still need to refresh page
-		Object.assign(au_localisation_settings, frm.doc);
+		au_localisation_settings.make_tax_category_mandatory = frm.doc.make_tax_category_mandatory;
+		au_localisation_settings.bas_reporting_period = frm.doc.bas_reporting_period;
 	}
 });
 

@@ -15,8 +15,6 @@ fixtures = [
 ]
 
 
-company_data_to_be_ignored = ["Tax Rule"]
-
 after_app_install = "erpnext_australian_localisation.install.after_app_install"
 before_app_uninstall = "erpnext_australian_localisation.uninstall.before_app_uninstall"
 
@@ -58,6 +56,9 @@ before_tests = "erpnext_australian_localisation.tests.before_tests"
 # page_js = {"page" : "public/js/file.js"}
 
 doctype_js = {
+	"Journal Entry": "public/js/journal_entry.js",
+	"Opening Invoice Creation Tool": "public/js/opening_invoice_creation_tool.js",
+	"Bank Account": "public/js/bank_account.js",
 	"Item": "public/js/item.js",
 	"Sales Invoice": "public/js/setup_input_taxed_sales.js",
 	"Sales Order": "public/js/setup_input_taxed_sales.js",
@@ -176,7 +177,15 @@ before_uninstall = "erpnext_australian_localisation.uninstall.before_uninstall"
 # 	}
 # }
 
+extend_doctype_class = {
+	"Purchase Invoice": ["erpnext_australian_localisation.overrides.purchase_invoice.PurchaseGSTMixin"],
+}
+
 doc_events = {
+	"Journal Entry": {
+		"validate": "erpnext_australian_localisation.overrides.journal_entry.validate",
+		"before_submit": "erpnext_australian_localisation.overrides.journal_entry.before_submit",
+	},
 	"Sales Invoice": {
 		"before_submit": "erpnext_australian_localisation.overrides.invoices.before_submit",
 		"on_cancel": "erpnext_australian_localisation.overrides.invoices.on_cancel",
@@ -191,13 +200,16 @@ doc_events = {
 		],
 	},
 	"Company": {
-		"after_insert": "erpnext_australian_localisation.overrides.company.after_insert",
 		"on_update": "erpnext_australian_localisation.overrides.company.on_update",
 		"on_trash": "erpnext_australian_localisation.overrides.company.on_trash",
+		"validate": "erpnext_australian_localisation.overrides.company.validate",
+	},
+	"Transaction Deletion Record": {
+		"validate": "erpnext_australian_localisation.overrides.company.protect_tax_rules",
 	},
 	"Expense Claim": {
-		"before_submit": "erpnext_australian_localisation.overrides.expense_claim.before_submit",
 		"on_update": "erpnext_australian_localisation.overrides.expense_claim.on_update",
+		"before_submit": "erpnext_australian_localisation.overrides.expense_claim.before_submit",
 		"on_cancel": "erpnext_australian_localisation.overrides.invoices.on_cancel",
 	},
 	"Payment Entry": {
@@ -205,9 +217,11 @@ doc_events = {
 		"on_update": "erpnext_australian_localisation.overrides.payment_entry.on_update",
 	},
 	"Supplier": {
-		"validate": "erpnext_australian_localisation.overrides.bank_details_validation.validate",
+		"validate": "erpnext_australian_localisation.overrides.bank_details_validation.validate_party"
 	},
-	"Employee": {"validate": "erpnext_australian_localisation.overrides.bank_details_validation.validate"},
+	"Employee": {
+		"validate": "erpnext_australian_localisation.overrides.bank_details_validation.validate_party"
+	},
 	"Bank Account": {
 		"validate": "erpnext_australian_localisation.overrides.bank_details_validation.bank_account_validation"
 	},

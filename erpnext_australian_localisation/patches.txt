@@ -16,4 +16,10 @@ erpnext_australian_localisation.patches.update_bank_account_no_field_length
 erpnext_australian_localisation.patches.create_or_update_email_templates
 erpnext_australian_localisation.patches.fix_abn_section_position
 
+erpnext_australian_localisation.patches.restore_company_bas
+erpnext_australian_localisation.patches.add_gst_basis_reporting
+
 # Patches added in this section will be executed after doctypes are migrated
+
+erpnext_australian_localisation.patches.add_outside_bas_disbursements
+erpnext_australian_localisation.patches.add_journal_gst_treatment

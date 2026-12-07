@@ -1,4 +1,34 @@
 import frappe
+from frappe import _
+
+
+def validate(doc, event=None):
+	if doc.get("enable_australian_localisation") and doc.country != "Australia":
+		frappe.throw(_("Set Country to Australia before enabling Australian localisation."))
+
+
+def is_enabled(company):
+	return bool(
+		company
+		and frappe.db.exists(
+			"Company",
+			{
+				"name": company,
+				"country": "Australia",
+				"enable_australian_localisation": 1,
+			},
+		)
+	)
+
+
+def require_enabled(company):
+	if not is_enabled(company):
+		frappe.throw(_("Enable Australian localisation for this company first."))
+
+
+def require_company_record(doctype, name, company):
+	if not name or frappe.db.get_value(doctype, name, "company") != company:
+		frappe.throw(_("{0} must belong to the selected company.").format(_(doctype)))
 
 
 def create_simpler_bas_report_setup(company, chart_of_accounts):
@@ -47,48 +77,47 @@ def create_simpler_bas_report_setup(company, chart_of_accounts):
 			doc.update({"account_1a": account_1a, "account_1b": account_1b})
 
 		doc.flags.ignore_mandatory = True
-		doc.save()
+		doc.save(ignore_permissions=True)
 
 
 def initial_company_setup():
-	company_list = frappe.get_list("Company", filters={"country": "Australia"}, pluck="name")
-
-	for c in company_list:
-		update_aulocalisation_settings(c)
-		create_simpler_bas_report_setup(c, frappe.db.get_value("Company", c, "chart_of_accounts"))
-
-
-def after_insert(doc, event):
-	if doc.country == "Australia":
-		update_aulocalisation_settings(doc.name)
+	for company in frappe.get_all(
+		"Company",
+		filters={"country": "Australia", "enable_australian_localisation": 1},
+		fields=["name", "chart_of_accounts"],
+	):
+		sync_bas_setup(company.name, company.chart_of_accounts)
 
 
-def on_update(doc, event):
-	"""
-	Create Simpler BAS Report Setup for the company on update
-	Because accounts for company will be created only after insertion of company
-	"""
-	if doc.country == "Australia":
+def on_update(doc, event=None):
+	if doc.has_value_changed("enable_australian_localisation"):
+		frappe.cache.delete_keys("bootinfo")
+		if doc.get("enable_australian_localisation"):
+			sync_bas_setup(doc.name, doc.chart_of_accounts)
+	elif doc.get("enable_australian_localisation"):
 		create_simpler_bas_report_setup(doc.name, doc.chart_of_accounts)
 
 
-def update_aulocalisation_settings(company):
-	au_localisation_settings = frappe.get_cached_doc("AU Localisation Settings")
-	row = frappe.new_doc("AU BAS Reporting Period")
-	row.update(
-		{
-			"company": company,
-			"reporting_period": "Monthly",
-			"reporting_method": "Simpler BAS reporting method",
-		}
-	)
-	au_localisation_settings.append("bas_reporting_period", row)
-	au_localisation_settings.save()
+def sync_bas_setup(company, chart_of_accounts):
+	settings = frappe.get_doc("AU Localisation Settings", "AU Localisation Settings", for_update=True)
+	if not any(row.company == company for row in settings.bas_reporting_period):
+		settings.append(
+			"bas_reporting_period",
+			{
+				"company": company,
+				"reporting_period": "Monthly",
+				"reporting_method": "Simpler BAS reporting method",
+			},
+		)
+		settings.save(ignore_permissions=True)
+	create_simpler_bas_report_setup(company, chart_of_accounts)
 
 
 def on_trash(doc, event):
-	delete_tax_rules(doc.name)
-	remove_bas_reporting_period(doc.name)
+	if doc.get("enable_australian_localisation"):
+		delete_tax_rules(doc.name)
+	if frappe.db.exists("AU BAS Reporting Period", {"company": doc.name}):
+		remove_bas_reporting_period(doc.name)
 
 
 def delete_tax_rules(company):
@@ -102,3 +131,10 @@ def remove_bas_reporting_period(company):
 
 	au_localisation_settings.set("bas_reporting_period", rows)
 	au_localisation_settings.save(ignore_permissions=True)
+
+
+def protect_tax_rules(doc, event=None):
+	if is_enabled(doc.company) and not any(
+		row.doctype_name == "Tax Rule" for row in doc.doctypes_to_be_ignored
+	):
+		doc.append("doctypes_to_be_ignored", {"doctype_name": "Tax Rule"})

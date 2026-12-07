@@ -2,6 +2,8 @@ from datetime import datetime
 
 import frappe
 
+from erpnext_australian_localisation.overrides.company import is_enabled
+
 
 def create_scheduled_bas_reports():
 	"""Scheduler entry point (runs monthly, on the 1st).
@@ -33,9 +35,22 @@ def create_bas_report(company):
 
 	today = datetime.today()
 
-	reporting_period = frappe.db.get_value(
-		"AU BAS Reporting Period", {"company": company}, "reporting_period"
+	if not is_enabled(company):
+		return
+	settings = frappe.db.get_value(
+		"AU BAS Reporting Period",
+		{"company": company},
+		["reporting_period", "reporting_method"],
+		as_dict=True,
 	)
+	if not settings:
+		return
+	# Basis is an explicit tax election, not something an upgrade can infer.
+	if not frappe.db.exists(
+		"AU GST Basis Period", {"company": company, "effective_from": ["<=", today.date()]}
+	):
+		return
+	reporting_period = settings.reporting_period
 
 	if reporting_period == "Monthly":
 		start_date = today.replace(day=1).strftime("%Y-%m-%d")
@@ -53,6 +68,7 @@ def create_bas_report(company):
 
 	report = frappe.new_doc("AU BAS Report")
 	report.company = company
+	report.reporting_method = settings.reporting_method
 	report.start_date = start_date
 	report.end_date = end_date
 	report.save()

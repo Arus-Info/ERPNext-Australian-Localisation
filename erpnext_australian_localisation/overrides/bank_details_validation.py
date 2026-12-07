@@ -3,8 +3,10 @@ import re
 import frappe
 from frappe import _
 
+from erpnext_australian_localisation.overrides.company import is_enabled
 
-def validate(doc, event):
+
+def validate(doc):
 	if doc.get("branch_code"):
 		pattern = re.compile(r"^\d{6}$")
 		branch_code = doc.branch_code.replace("-", "")
@@ -19,8 +21,14 @@ def validate(doc, event):
 			frappe.throw(_("Only 6 to 10 digit numbers are allowed in Bank Account Number."))
 
 
+def validate_party(doc, event=None):
+	company = doc.company if doc.doctype == "Employee" else frappe.defaults.get_user_default("Company")
+	if is_enabled(company):
+		validate(doc)
+
+
 def bank_account_validation(doc, event):
-	if doc.file_format != "-None-":
+	if is_enabled(doc.company) and doc.file_format != "-None-":
 		if doc.apca_number:
 			pattern = re.compile(r"^\d{6}$")
 			if not pattern.match(doc.apca_number):
@@ -31,4 +39,4 @@ def bank_account_validation(doc, event):
 			if not pattern.match(doc.fi_abbr):
 				frappe.throw(_("Financial Institution Abbreviation must be three capital letters."))
 
-		validate(doc, event)
+		validate(doc)
