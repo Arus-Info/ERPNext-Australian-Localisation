@@ -9,7 +9,7 @@ from erpnext_australian_localisation.setup.custom_fields import (
 	HRMS_CUSTOM_FIELDS,
 )
 from erpnext_australian_localisation.setup.install_fixtures import get_default_email_templates
-from erpnext_australian_localisation.setup.property_setters import ABN_PROPERTIES, PROPERTIES
+from erpnext_australian_localisation.setup.property_setters import PROPERTIES
 
 
 def delete_custom_field(custom_fields):
@@ -62,7 +62,6 @@ def remove_setup():
 	if "hrms" in frappe.get_installed_apps():
 		delete_hrms_custom_fields()
 	delete_property_setter(PROPERTIES)
-	delete_property_setter(ABN_PROPERTIES)
 	delete_records(get_default_email_templates())
 
 
