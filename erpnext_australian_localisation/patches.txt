@@ -15,5 +15,6 @@ erpnext_australian_localisation.patches.remove_payment_entry_bank_account_mandat
 erpnext_australian_localisation.patches.update_bank_account_no_field_length
 erpnext_australian_localisation.patches.create_or_update_email_templates
 erpnext_australian_localisation.patches.fix_abn_section_position
+erpnext_australian_localisation.patches.create_bas_settlement_field
 
 # Patches added in this section will be executed after doctypes are migrated

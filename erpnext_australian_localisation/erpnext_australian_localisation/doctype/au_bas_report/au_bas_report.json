@@ -25,6 +25,8 @@
     "_1b_only",
     "column_break_vahx",
     "net_gst",
+    "create_settlement_entry",
+    "settlement_journal_entry",
     "amended_from",
     "section_break_jfyg",
     "g1",
@@ -465,13 +467,29 @@
       "fieldtype": "Datetime",
       "hidden": 1,
       "label": "BAS Data Updation Datetime"
+    },
+    {
+      "fieldname": "settlement_journal_entry",
+      "fieldtype": "Link",
+      "label": "Settlement Journal Entry",
+      "no_copy": 1,
+      "options": "Journal Entry",
+      "read_only": 1
+    },
+    {
+      "default": "0",
+      "fieldname": "create_settlement_entry",
+      "fieldtype": "Check",
+      "hidden": 1,
+      "label": "Create Settlement Entry",
+      "no_copy": 1
     }
   ],
   "grid_page_length": 50,
   "index_web_pages_for_search": 1,
   "is_submittable": 1,
   "links": [],
-  "modified": "2025-10-08 22:10:44.892782",
+  "modified": "2026-12-08 12:00:00.000000",
   "modified_by": "Administrator",
   "module": "ERPNext Australian Localisation",
   "name": "AU BAS Report",

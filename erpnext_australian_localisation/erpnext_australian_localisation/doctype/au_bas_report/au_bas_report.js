@@ -17,6 +17,10 @@ frappe.ui.form.on("AU BAS Report", {
 		frm.trigger("update_label");
 
 		if (frm.is_new()) {
+			// Amending copies no_copy fields too: the cancelled report's settlement entry must not be carried over
+			if (frm.doc.settlement_journal_entry) {
+				frm.set_value("settlement_journal_entry", "");
+			}
 			frm.set_df_property("reporting_status", "read_only", 1);
 			frm.trigger("update_reporting_period");
 		} else {
@@ -49,6 +53,41 @@ frappe.ui.form.on("AU BAS Report", {
 			}
 		}
 	},
+	before_submit(frm) {
+		return new Promise((resolve) => {
+			let answered = false;
+			const answer = (create) => {
+				answered = true;
+				frm.doc.create_settlement_entry = create ? 1 : 0;
+				dialog.hide();
+				resolve();
+			};
+			const dialog = new frappe.ui.Dialog({
+				title: __("BAS Settlement Entry"),
+				fields: [
+					{
+						fieldtype: "HTML",
+						options: `<p>${__(
+							"Do you want to create a Journal Entry that settles the GST accounts of this period into the ATO Payment Clearing Account?"
+						)}</p>`
+					}
+				],
+				primary_action_label: __("Yes, create it"),
+				primary_action: () => answer(true),
+				secondary_action_label: __("No, just submit"),
+				secondary_action: () => answer(false)
+			});
+			// Closing the dialog without an answer stops the submission
+			dialog.onhide = () => {
+				if (!answered) {
+					frappe.validated = false;
+					resolve();
+				}
+			};
+			dialog.show();
+		});
+	},
+
 	company(frm) {
 		frm.trigger("update_reporting_period");
 		frm.trigger("update_end_date");

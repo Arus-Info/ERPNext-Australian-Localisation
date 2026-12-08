@@ -44,10 +44,34 @@ def create_simpler_bas_report_setup(company, chart_of_accounts):
 				"name",
 			)
 
-			doc.update({"account_1a": account_1a, "account_1b": account_1b})
+			doc.update(
+				{
+					"account_1a": account_1a,
+					"account_1b": account_1b,
+					**get_default_settlement_accounts(company),
+				}
+			)
 
 		doc.flags.ignore_mandatory = True
 		doc.save()
+
+
+def get_default_settlement_accounts(company):
+	"""
+	Return the BAS settlement accounts of the 'Australia - Chart of Accounts with Account Numbers'
+	"""
+	return {
+		"ato_payment_clearing_account": frappe.db.get_value(
+			"Account",
+			{"account_name": "GST Payments to ATO", "account_number": "22030", "company": company},
+			"name",
+		),
+		"rounding_off_account": frappe.db.get_value(
+			"Account",
+			{"account_name": "Rounding off", "account_number": "67055", "company": company},
+			"name",
+		),
+	}
 
 
 def initial_company_setup():
