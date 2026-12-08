@@ -15,4 +15,3 @@ def execute():
 	frappe.db.set_single_value(doctype, "abn_lookup_guid", "*" * len(guid))
 	frappe.clear_document_cache(doctype, doctype)
 	frappe.cache.delete_keys("bootinfo")
-	
