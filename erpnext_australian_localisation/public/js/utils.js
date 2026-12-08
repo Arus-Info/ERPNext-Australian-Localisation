@@ -53,7 +53,7 @@ au_localisation.abn.handle_blur = function (frm) {
 	frappe
 		.call({
 			method: "erpnext_australian_localisation.overrides.abn_verification.fetch_and_update_abn",
-			args: { tax_id, guid },
+			args: { tax_id },
 			freeze: true,
 			freeze_message: __("Validating Tax ID...")
 		})

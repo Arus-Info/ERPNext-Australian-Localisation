@@ -6,7 +6,9 @@ from frappe import _
 
 
 @frappe.whitelist()
-def fetch_and_update_abn(tax_id: str, guid: str) -> dict:
+def fetch_and_update_abn(tax_id: str) -> dict:
+	# the GUID is a Password field: read it on the server, it is never sent to the browser
+	guid = frappe.get_cached_doc("AU Localisation Settings").get_password("abn_lookup_guid")
 	response = requests.get(
 		"https://abr.business.gov.au/json/AbnDetails.aspx",
 		params={"abn": tax_id, "guid": guid},

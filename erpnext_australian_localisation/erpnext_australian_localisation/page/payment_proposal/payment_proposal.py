@@ -10,14 +10,33 @@ from erpnext_australian_localisation.erpnext_australian_localisation.doctype.pay
 
 @frappe.whitelist()
 def get_unpaid_entries(filters):
+	frappe.only_for(["Accounts User", "Accounts Manager"])
+
 	filters = json.loads(filters)
 
-	if filters["party_type"] == "Supplier":
-		query = get_query_for_supplier_outstanding_entries(filters)
+	party_type = filters.get("party_type")
+	if party_type == "Supplier":
+		frappe.has_permission("Purchase Invoice", "read", throw=True)
+		get_query = get_query_for_supplier_outstanding_entries
+	elif party_type == "Employee":
+		frappe.has_permission("Expense Claim", "read", throw=True)
+		get_query = get_query_for_employee_outstanding_expense
 	else:
-		query = get_query_for_employee_outstanding_expense(filters)
+		frappe.throw(_("Invalid Party Type"))
 
-	data = frappe.db.sql(query, as_dict=True)
+	company = filters.get("company")
+
+	frappe.has_permission("Company", "read", company, throw=True)
+
+	values = {
+		"company": company,
+		"from_due_date": filters.get("from_due_date") or None,
+		"to_due_date": filters.get("to_due_date") or None,
+		"created_by": (filters.get("created_by") or "") + "%",
+	}
+
+	query = get_query()
+	data = frappe.db.sql(query, values, as_dict=True)
 
 	return data
 
@@ -81,16 +100,11 @@ def create_payment_entry(party, data):
 	return payment_entry.name
 
 
-def get_query_for_supplier_outstanding_entries(filters):
+def get_query_for_supplier_outstanding_entries():
 	"""
 	Returns the query for getting the Purchase Invoice under some conditions specified as follows.
 	"""
-	filters["condition_based_on_due_date"] = ""
-	if filters["from_due_date"]:
-		filters["condition_based_on_due_date"] = f"and pi.due_date >= '{filters['from_due_date']}'"
-	if filters["to_due_date"]:
-		filters["condition_based_on_due_date"] += f" and pi.due_date <= '{filters['to_due_date']}'"
-	query = f"""
+	query = """
 		WITH
 		supplier AS
 		(
@@ -141,24 +155,20 @@ def get_query_for_supplier_outstanding_entries(filters):
 		WHERE
 			pi.docstatus = 1
 			and pi.outstanding_amount > 0
-			and pi.company ='{filters["company"]}'
-			and pi.owner like '{filters["created_by"]}%'
-			{filters["condition_based_on_due_date"]}
+			and pi.company = %(company)s
+			and pi.owner like %(created_by)s
+			and (%(from_due_date)s IS NULL or pi.due_date >= %(from_due_date)s)
+			and (%(to_due_date)s IS NULL or pi.due_date <= %(to_due_date)s)
 		GROUP BY s.supplier
 		"""
 	return query
 
 
-def get_query_for_employee_outstanding_expense(filters):
+def get_query_for_employee_outstanding_expense():
 	"""
 	Returns the query for getting the Expense Claim under some conditions specified as follows.
 	"""
-	filters["condition_based_on_posting_date"] = ""
-	if filters["from_due_date"]:
-		filters["condition_based_on_posting_date"] = f"and ec.posting_date >= '{filters['from_due_date']}'"
-	if filters["to_due_date"]:
-		filters["condition_based_on_posting_date"] += f" and ec.posting_date <= '{filters['to_due_date']}'"
-	query = f"""
+	query = """
 	WITH
 		employee AS
 		(
@@ -167,7 +177,7 @@ def get_query_for_employee_outstanding_expense(filters):
 				lodgement_reference,
 				case when (NULLIF(bank_account_no,'') IS NOT NULL and NULLIF(branch_code,'') IS NOT NULL) then 1 else 0 end as is_included
 			FROM tabEmployee
-			WHERE company = '{filters["company"]}'
+			WHERE company = %(company)s
 		)
 
 		SELECT
@@ -206,9 +216,10 @@ def get_query_for_employee_outstanding_expense(filters):
 		WHERE
 			ec.docstatus = 1
 			and ec.status = 'Unpaid'
-			and ec.company ='{filters["company"]}'
-			and ec.owner like '{filters["created_by"]}%'
-			{filters["condition_based_on_posting_date"]}
+			and ec.company = %(company)s
+			and ec.owner like %(created_by)s
+			and (%(from_due_date)s IS NULL or ec.posting_date >= %(from_due_date)s)
+			and (%(to_due_date)s IS NULL or ec.posting_date <= %(to_due_date)s)
 		GROUP BY e.employee
 		"""
 	return query
