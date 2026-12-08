@@ -9,7 +9,7 @@ from erpnext_australian_localisation.erpnext_australian_localisation.doctype.pay
 
 
 @frappe.whitelist()
-def get_unpaid_entries(filters):
+def get_unpaid_entries(filters: str):
 	frappe.only_for(["Accounts User", "Accounts Manager"])
 
 	filters = json.loads(filters)
