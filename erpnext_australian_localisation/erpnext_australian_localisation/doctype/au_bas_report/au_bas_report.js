@@ -13,6 +13,22 @@ frappe.ui.form.on("AU BAS Report", {
 			};
 		});
 
+		frm.set_query("settlement_journal_entry", function () {
+			return {
+				filters: {
+					company: frm.doc.company,
+					docstatus: 1,
+					bas_settlement: 1
+				}
+			};
+		});
+		// A report submitted without a settlement entry can be linked, once, to one made manually
+		frm.set_df_property(
+			"settlement_journal_entry",
+			"read_only",
+			frm.doc.docstatus == 1 && !frm.doc.settlement_journal_entry ? 0 : 1
+		);
+
 		frm.$wrapper.find(".grid-body").css({ "overflow-y": "scroll", "max-height": "200px" });
 		frm.trigger("update_label");
 

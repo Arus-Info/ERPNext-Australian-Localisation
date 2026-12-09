@@ -469,6 +469,8 @@
       "label": "BAS Data Updation Datetime"
     },
     {
+      "allow_on_submit": 1,
+      "description": "If the report was submitted without a settlement entry, link the BAS Settlement Journal Entry made manually. It can be linked only once.",
       "fieldname": "settlement_journal_entry",
       "fieldtype": "Link",
       "label": "Settlement Journal Entry",
@@ -489,7 +491,7 @@
   "index_web_pages_for_search": 1,
   "is_submittable": 1,
   "links": [],
-  "modified": "2026-12-08 12:00:00.000000",
+  "modified": "2026-12-09 12:00:00.000000",
   "modified_by": "Administrator",
   "module": "ERPNext Australian Localisation",
   "name": "AU BAS Report",

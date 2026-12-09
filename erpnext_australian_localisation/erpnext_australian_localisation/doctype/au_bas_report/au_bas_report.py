@@ -20,7 +20,9 @@ class AUBASReport(Document):
 			self.db_set("settlement_journal_entry", make_settlement_journal_entry(self))
 
 	def on_cancel(self):
-		if not self.settlement_journal_entry:
+		# Only the settlement entry created by this report is cancelled with it,
+		# not one made manually and linked after submit
+		if not (self.settlement_journal_entry and self.create_settlement_entry):
 			return
 		journal_entry = frappe.get_doc("Journal Entry", self.settlement_journal_entry)
 		if journal_entry.docstatus == 1:
