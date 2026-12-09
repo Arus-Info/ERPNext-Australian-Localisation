@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt
 
 
 class AUBASReport(Document):
@@ -14,12 +15,27 @@ class AUBASReport(Document):
 		if self.reporting_status != "Validated":
 			frappe.throw(_("Only BAS Report at Validated state can be submitted"))
 
+	def on_submit(self):
+		if self.create_settlement_entry:
+			self.db_set("settlement_journal_entry", make_settlement_journal_entry(self))
+
+	def on_cancel(self):
+		# Only the settlement entry created by this report is cancelled with it,
+		# not one made manually and linked after submit
+		if not (self.settlement_journal_entry and self.create_settlement_entry):
+			return
+		journal_entry = frappe.get_doc("Journal Entry", self.settlement_journal_entry)
+		if journal_entry.docstatus == 1:
+			journal_entry.flags.ignore_permissions = True
+			journal_entry.cancel()
+
 	def before_insert(self):
 		this_year = frappe.get_list(
 			"AU BAS Report",
 			filters=[
 				["name", "like", "BAS-" + self.start_date[:4] + "%"],
 				["company", "=", self.company],
+				["docstatus", "!=", 2],
 			],
 			fields=["start_date", "end_date"],
 		)
@@ -209,15 +225,20 @@ def get_gl_entries_for_accounts(start_date, end_date, company, accounts, calcula
 	"""
 	Return GL Entries with the given start_date, end_date, company and accounts
 	"""
+	filters = [
+		["posting_date", ">=", start_date],
+		["posting_date", "<=", end_date],
+		["company", "=", company],
+		["account", "in", accounts],
+		["is_cancelled", "=", 0],
+	]
+	settlement_journal_entries = get_settlement_journal_entries(start_date, end_date, company)
+	if settlement_journal_entries:
+		filters.append(["voucher_no", "not in", settlement_journal_entries])
+
 	gl_entries = frappe.get_list(
 		"GL Entry",
-		filters=[
-			["posting_date", ">=", start_date],
-			["posting_date", "<=", end_date],
-			["company", "=", company],
-			["account", "in", accounts],
-			["is_cancelled", "=", 0],
-		],
+		filters=filters,
 		fields=[
 			"posting_date as date",
 			"voucher_type",
@@ -239,6 +260,138 @@ def get_gl_entries_for_accounts(start_date, end_date, company, accounts, calcula
 			)
 
 	return gl_entries
+
+
+def get_settlement_journal_entries(start_date, end_date, company):
+	"""
+	Return the Journal Entries with BAS Settlement ticked, whose GL Entries must not be reported in BAS
+	"""
+	return frappe.get_all(
+		"Journal Entry",
+		filters=[
+			["posting_date", ">=", start_date],
+			["posting_date", "<=", end_date],
+			["company", "=", company],
+			["bas_settlement", "=", 1],
+		],
+		pluck="name",
+	)
+
+
+def make_settlement_journal_entry(doc):
+	"""
+	Create and submit the Journal Entry that clears the GST accounts of the BAS period
+	into the ATO Payment Clearing Account. The cents dropped when 1A and 1B are reported
+	in whole dollars go to the BAS Rounding Off Account.
+	"""
+	setup = frappe.db.get_value(
+		"AU Simpler BAS Report Setup",
+		doc.company,
+		["account_1a", "account_1b", "ato_payment_clearing_account", "rounding_off_account"],
+		as_dict=True,
+	)
+	if not (
+		setup
+		and setup.account_1a
+		and setup.account_1b
+		and setup.ato_payment_clearing_account
+		and setup.rounding_off_account
+	):
+		frappe.throw(
+			_(
+				"Please set the GST (1A, 1B), ATO Payment Clearing and BAS Rounding Off accounts in <a href='/app/au-simpler-bas-report-setup/{0}'>AU Simpler BAS Report Setup</a> to create the BAS settlement entry"
+			).format(doc.company)
+		)
+
+	precision = frappe.get_precision("Journal Entry Account", "debit_in_account_currency")
+
+	# Balances of the GST accounts for the period, to be cleared (in cents)
+	gst_collected = flt(
+		sum(
+			e.gst_pay_amount
+			for e in get_gl_entries_for_accounts(
+				doc.start_date,
+				doc.end_date,
+				doc.company,
+				[setup.account_1a],
+				{"fieldname": "gst_pay_amount", "obtained_by": "credit_minus_debit"},
+			)
+		),
+		precision,
+	)
+	gst_paid = flt(
+		sum(
+			e.gst_offset_amount
+			for e in get_gl_entries_for_accounts(
+				doc.start_date,
+				doc.end_date,
+				doc.company,
+				[setup.account_1b],
+				{"fieldname": "gst_offset_amount", "obtained_by": "debit_minus_credit"},
+			)
+		),
+		precision,
+	)
+
+	# Amount payable to (or refundable by) the ATO, as reported in whole dollars
+	ato_amount = flt(flt(doc.get("1a")) - flt(doc.get("1b")), precision)
+	rounding_amount = flt(gst_collected - gst_paid - ato_amount, precision)
+
+	# 1A and 1B are each rounded down to whole dollars, so the difference stays below one dollar.
+	# A larger one means the GST accounts no longer match the reported labels.
+	if abs(rounding_amount) >= 1:
+		frappe.throw(
+			_(
+				"The GST account balances (1A: {0}, 1B: {1}) don't match the reported 1A and 1B. Please update the BAS data before submitting."
+			).format(
+				frappe.format(gst_collected, {"fieldtype": "Currency"}),
+				frappe.format(gst_paid, {"fieldtype": "Currency"}),
+			)
+		)
+
+	cost_center = frappe.get_cached_value(
+		"Company", doc.company, "round_off_cost_center"
+	) or frappe.get_cached_value("Company", doc.company, "cost_center")
+
+	journal_entry = frappe.new_doc("Journal Entry")
+	journal_entry.update(
+		{
+			"voucher_type": "Journal Entry",
+			"company": doc.company,
+			"posting_date": doc.end_date,
+			"bas_settlement": 1,
+			"user_remark": _("BAS settlement for {0} ({1} to {2})").format(
+				doc.name, doc.start_date, doc.end_date
+			),
+		}
+	)
+
+	# (account, amount to debit); a negative amount is posted as a credit
+	for account, amount in (
+		(setup.account_1a, gst_collected),
+		(setup.account_1b, -gst_paid),
+		(setup.ato_payment_clearing_account, -ato_amount),
+		(setup.rounding_off_account, -rounding_amount),
+	):
+		if not amount:
+			continue
+		journal_entry.append(
+			"accounts",
+			{
+				"account": account,
+				"cost_center": cost_center,
+				"debit_in_account_currency": amount if amount > 0 else 0,
+				"credit_in_account_currency": -amount if amount < 0 else 0,
+			},
+		)
+
+	if not journal_entry.accounts:
+		return None
+
+	journal_entry.flags.ignore_permissions = True
+	journal_entry.flags.from_bas_report = True
+	journal_entry.submit()
+	return journal_entry.name
 
 
 @frappe.whitelist()
