@@ -35,10 +35,31 @@ def initial_setup():
 def create_hrms_custom_fields():
 	create_custom_fields(HRMS_CUSTOM_FIELDS, update=1)
 	create_custom_fields(EMPLOYEE_BANK_DETAILS, update=1)
+	create_bank_details_permissions("Employee")
 
 
 def create_properties_for_bank_file():
 	create_custom_fields(CUSTOM_FIELDS_FOR_BANK_FILE, update=1)
+	create_bank_details_permissions("Supplier")
+
+
+# the only roles that can see BSB and bank account number (permlevel 1 fields)
+BANK_DETAILS_ROLES = {
+	"Supplier": ["Accounts Manager", "Accounts User"],
+	"Employee": ["Accounts Manager", "Accounts User"],
+}
+
+
+def create_bank_details_permissions(doctype):
+	"""Allow only BANK_DETAILS_ROLES to read and write the permlevel 1 fields of Supplier / Employee."""
+	from frappe.permissions import add_permission, update_permission_property
+
+	for role in BANK_DETAILS_ROLES[doctype]:
+		if not frappe.db.exists("Role", role):
+			continue
+		if not frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 1}):
+			add_permission(doctype, role, permlevel=1)
+		update_permission_property(doctype, role, 1, "write", 1)
 
 
 def create_properties_for_bai2_file():
