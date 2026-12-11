@@ -131,7 +131,7 @@ CUSTOM_FIELDS_FOR_BANK_FILE = {
 			"fieldname": "is_allowed_in_pp",
 			"label": "Is Allowed in Payment Proposal",
 			"fieldtype": "Check",
-			"default": "1",
+			"default": 1,
 			"insert_after": "section_break_au_localisation",
 			"module": "ERPNext Australian Localisation",
 		},

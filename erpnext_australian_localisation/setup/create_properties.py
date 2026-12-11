@@ -43,19 +43,15 @@ def create_properties_for_bank_file():
 	create_bank_details_permissions("Supplier")
 
 
-# roles that may read and write BSB and account numbers (permlevel 1 fields)
+# the only roles that can see BSB and bank account number (permlevel 1 fields)
 BANK_DETAILS_ROLES = {
-	"Supplier": ["Accounts Manager", "Accounts User", "Purchase Master Manager"],
-	"Employee": ["Accounts Manager", "Accounts User", "HR Manager"],
+	"Supplier": ["Accounts Manager", "Accounts User"],
+	"Employee": ["Accounts Manager", "Accounts User"],
 }
 
 
 def create_bank_details_permissions(doctype):
-	"""
-	Give the roles that run payment batches access to the bank detail fields (permlevel 1).
-	add_permission first copies the doctype's standard permissions into Custom DocPerm,
-	so existing level 0 access is kept.
-	"""
+	"""Allow only BANK_DETAILS_ROLES to read and write the permlevel 1 fields of Supplier / Employee."""
 	from frappe.permissions import add_permission, update_permission_property
 
 	for role in BANK_DETAILS_ROLES[doctype]:
