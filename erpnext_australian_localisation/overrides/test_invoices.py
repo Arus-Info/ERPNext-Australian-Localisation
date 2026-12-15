@@ -1,8 +1,8 @@
 from types import SimpleNamespace
-from unittest import TestCase
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import UnitTestCase
 
 from erpnext_australian_localisation.overrides import invoices
 from erpnext_australian_localisation.setup.install_fixtures import get_au_bas_label_setup
@@ -19,7 +19,7 @@ class Row(dict):
 		pass
 
 
-class TestPurchaseGSTEligibility(TestCase):
+class TestPurchaseGSTEligibility(UnitTestCase):
 	def purchase(self, items, tax_amount=100, add_deduct_tax="Add", doctype="Purchase Invoice"):
 		doc = SimpleNamespace(
 			doctype=doctype,
@@ -107,7 +107,7 @@ class TestPurchaseGSTEligibility(TestCase):
 				)
 
 
-class TestExemptItemTaxTemplateValidation(TestCase):
+class TestExemptItemTaxTemplateValidation(UnitTestCase):
 	NON_EXEMPT = "GST 10%"
 	EXEMPT = "GST Exempt"
 
