@@ -166,6 +166,7 @@ CUSTOM_FIELDS_FOR_BANK_FILE = {
 			"fieldtype": "Data",
 			"length": 7,
 			"insert_after": "column_break_s_au",
+			"permlevel": 1,
 			"module": "ERPNext Australian Localisation",
 		},
 		{
@@ -174,6 +175,7 @@ CUSTOM_FIELDS_FOR_BANK_FILE = {
 			"fieldtype": "Data",
 			"length": 10,
 			"insert_after": "branch_code",
+			"permlevel": 1,
 			"module": "ERPNext Australian Localisation",
 		},
 	],
@@ -244,6 +246,7 @@ EMPLOYEE_BANK_DETAILS = {
 			"fieldtype": "Data",
 			"length": 7,
 			"insert_after": "lodgement_reference",
+			"permlevel": 1,
 			"module": "ERPNext Australian Localisation",
 		},
 		{
@@ -252,6 +255,7 @@ EMPLOYEE_BANK_DETAILS = {
 			"fieldtype": "Data",
 			"length": 10,
 			"insert_after": "branch_code",
+			"permlevel": 1,
 			"module": "ERPNext Australian Localisation",
 		},
 	]
