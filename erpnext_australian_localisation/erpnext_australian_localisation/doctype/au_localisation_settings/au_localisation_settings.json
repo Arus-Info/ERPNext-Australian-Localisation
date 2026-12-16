@@ -34,7 +34,7 @@
   {
    "description": "<p>\nTo get the GUID for your company, please apply it in ABR \u2013 Australian Business Register using this link\n<a href=\"https://abr.business.gov.au/Tools/WebServicesAgreement\" target=\"_blank\" rel=\"noopener noreferrer\">Click Here</a>.\n</p>",
    "fieldname": "abn_lookup_guid",
-   "fieldtype": "Data",
+   "fieldtype": "Password",
    "label": "ABN Lookup GUID"
   },
   {
@@ -62,7 +62,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-07-06 14:23:29.474315",
+ "modified": "2026-12-08 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "ERPNext Australian Localisation",
  "name": "AU Localisation Settings",
