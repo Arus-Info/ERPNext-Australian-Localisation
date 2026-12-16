@@ -1,4 +1,15 @@
 CUSTOM_FIELDS = {
+	"Journal Entry": [
+		{
+			"fieldname": "bas_settlement",
+			"label": "BAS Settlement",
+			"fieldtype": "Check",
+			"insert_after": "is_system_generated",
+			"no_copy": 1,
+			"description": "GL Entries of this Journal Entry are excluded from BAS reports",
+			"module": "ERPNext Australian Localisation",
+		}
+	],
 	("Sales Invoice Item", "Purchase Invoice Item"): [
 		{
 			"fieldname": "au_tax_code",

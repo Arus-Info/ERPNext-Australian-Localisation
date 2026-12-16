@@ -7,7 +7,8 @@ frappe.ui.form.on("AU Simpler BAS Report Setup", {
 			return {
 				filters: {
 					company: frm.doc.company,
-					account_type: "Income Account"
+					account_type: "Income Account",
+					is_group: 0
 				}
 			};
 		});
@@ -15,7 +16,8 @@ frappe.ui.form.on("AU Simpler BAS Report Setup", {
 			return {
 				filters: {
 					company: frm.doc.company,
-					account_type: "Tax"
+					account_type: "Tax",
+					is_group: 0
 				}
 			};
 		});
@@ -23,7 +25,25 @@ frappe.ui.form.on("AU Simpler BAS Report Setup", {
 			return {
 				filters: {
 					company: frm.doc.company,
-					account_type: "Tax"
+					account_type: "Tax",
+					is_group: 0
+				}
+			};
+		});
+		frm.set_query("ato_payment_clearing_account", () => {
+			return {
+				filters: {
+					company: frm.doc.company,
+					is_group: 0
+				}
+			};
+		});
+		frm.set_query("rounding_off_account", () => {
+			return {
+				filters: {
+					company: frm.doc.company,
+					is_group: 0,
+					root_type: ["in", ["Expense", "Income"]]
 				}
 			};
 		});
