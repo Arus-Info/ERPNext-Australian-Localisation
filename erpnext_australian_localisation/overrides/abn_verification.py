@@ -7,7 +7,7 @@ from frappe import _
 
 
 @frappe.whitelist()
-def fetch_and_update_abn(doctype, tax_id: str) -> dict:
+def fetch_and_update_abn(doctype: str, tax_id: str) -> dict:
 	if not frappe.has_permission(doctype, "write"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
