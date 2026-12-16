@@ -8,7 +8,11 @@
   "company",
   "accounts_g1",
   "account_1a",
-  "account_1b"
+  "account_1b",
+  "section_break_settlement",
+  "ato_payment_clearing_account",
+  "column_break_settlement",
+  "rounding_off_account"
  ],
  "fields": [
   {
@@ -42,12 +46,35 @@
    "label": "Income Account for Total Sales (G1)",
    "options": "Income Account for Simpler BAS",
    "reqd": 1
+  },
+  {
+   "fieldname": "section_break_settlement",
+   "fieldtype": "Section Break",
+   "label": "BAS Settlement",
+   "description": "Used for the settlement Journal Entry created when an AU BAS Report is submitted"
+  },
+  {
+   "fieldname": "ato_payment_clearing_account",
+   "fieldtype": "Link",
+   "label": "ATO Payment Clearing Account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "column_break_settlement",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Takes the cents left over when 1A and 1B are reported in whole dollars",
+   "fieldname": "rounding_off_account",
+   "fieldtype": "Link",
+   "label": "BAS Rounding Off Account",
+   "options": "Account"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-25 12:00:00.000000",
+ "modified": "2026-12-08 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "ERPNext Australian Localisation",
  "name": "AU Simpler BAS Report Setup",
