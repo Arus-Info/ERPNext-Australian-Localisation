@@ -200,6 +200,9 @@ doc_events = {
 		"on_update": "erpnext_australian_localisation.overrides.expense_claim.on_update",
 		"on_cancel": "erpnext_australian_localisation.overrides.invoices.on_cancel",
 	},
+	"Journal Entry": {
+		"validate": "erpnext_australian_localisation.overrides.journal_entry.validate",
+	},
 	"Payment Entry": {
 		"on_submit": "erpnext_australian_localisation.overrides.payment_entry.on_submit",
 		"on_update": "erpnext_australian_localisation.overrides.payment_entry.on_update",
