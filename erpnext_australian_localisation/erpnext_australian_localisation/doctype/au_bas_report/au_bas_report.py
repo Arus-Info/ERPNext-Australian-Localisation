@@ -48,7 +48,7 @@ class AUBASReport(Document):
 				frappe.throw(_("BAS Report found for this period"))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def get_gst(name: str):
 	"""
 	Update the BAS Report G labels based on the reporting method
