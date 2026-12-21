@@ -56,6 +56,11 @@ def get_gst(name: str):
 	doc = frappe.get_doc("AU BAS Report", name)
 	doc.check_permission("write")
 
+	frappe.enqueue(update_bas_report, queue="long", name=doc.name)
+
+
+def update_bas_report(name):
+	doc = frappe.get_doc("AU BAS Report", name)
 	doc.bas_updation_datetime = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 	frappe.publish_realtime("bas_data_generator", user=frappe.session.user)
