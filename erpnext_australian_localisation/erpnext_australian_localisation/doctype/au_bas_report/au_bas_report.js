@@ -22,12 +22,6 @@ frappe.ui.form.on("AU BAS Report", {
 				}
 			};
 		});
-		// A report submitted without a settlement entry can be linked, once, to one made manually
-		frm.set_df_property(
-			"settlement_journal_entry",
-			"read_only",
-			frm.doc.docstatus == 1 && !frm.doc.settlement_journal_entry ? 0 : 1
-		);
 
 		frm.$wrapper.find(".grid-body").css({ "overflow-y": "scroll", "max-height": "200px" });
 		frm.trigger("update_label");
@@ -36,6 +30,9 @@ frappe.ui.form.on("AU BAS Report", {
 			// Amending copies no_copy fields too: the cancelled report's settlement entry must not be carried over
 			if (frm.doc.settlement_journal_entry) {
 				frm.set_value("settlement_journal_entry", "");
+			}
+			if (frm.doc.create_settlement_entry) {
+				frm.set_value("create_settlement_entry", 0);
 			}
 			frm.set_df_property("reporting_status", "read_only", 1);
 			frm.trigger("update_reporting_period");
