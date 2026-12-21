@@ -54,6 +54,8 @@ def get_gst(name):
 	Update the BAS Report G labels based on the reporting method
 	"""
 	doc = frappe.get_doc("AU BAS Report", name)
+	doc.check_permission("write")
+
 	doc.bas_updation_datetime = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 	frappe.publish_realtime("bas_data_generator", user=frappe.session.user)

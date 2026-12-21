@@ -43,7 +43,6 @@ frappe.ui.form.on("AU BAS Report", {
 					frm.trigger("update_intro");
 				}
 				frm.add_custom_button(__("Update BAS Data"), () => {
-					frappe.dom.freeze();
 					if (frm.doc.reporting_status === "In Review") {
 						frappe.realtime.on("bas_data_generator", () => {});
 						frappe.call({
