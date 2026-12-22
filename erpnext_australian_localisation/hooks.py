@@ -8,7 +8,7 @@ required_apps = ["erpnext"]
 
 # Apps
 # ------------------
-app_include_js = "australian_localisation.bundle.js"
+app_include_js = "australian_localisation.bundle.js?v1"
 
 fixtures = [
 	{"dt": "Custom HTML Block", "filters": {"name": "Australian Localisation"}},
