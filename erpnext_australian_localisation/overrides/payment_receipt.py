@@ -38,7 +38,11 @@ def send_payment_receipt(docname: str):
 		"AU Localisation Settings", "AU Localisation Settings", "payment_receipt_template"
 	)
 	if not template:
-		frappe.throw(_("Please set a Payment Receipt Template in AU Localisation Settings"))
+		frappe.throw(
+			_(
+				"Please set a Payment Receipt Template in <a href='/desk/au-localisation-settings/' target='_blank'>AU Localisation Settings</a>"
+			)
+		)
 
 	email = frappe.db.get_value(
 		"Contact",
@@ -78,7 +82,11 @@ def send_remittance_email(docname: str):
 		"AU Localisation Settings", "AU Localisation Settings", "remittance_advice_template"
 	)
 	if not template:
-		frappe.throw(_("Please set a Remittance Advice Template in AU Localisation Settings"))
+		frappe.throw(
+			_(
+				"Please set a Remittance Advice Template in <a href='/desk/au-localisation-settings/' target='_blank'>AU Localisation Settings</a>"
+			)
+		)
 	party = frappe.db.get_value(
 		"Payment Entry",
 		docname,

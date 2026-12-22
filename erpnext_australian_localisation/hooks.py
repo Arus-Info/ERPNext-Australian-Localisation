@@ -8,7 +8,7 @@ required_apps = ["erpnext"]
 
 # Apps
 # ------------------
-app_include_js = "australian_localisation.bundle.js?v1"
+app_include_js = "australian_localisation.bundle.js"
 
 fixtures = [
 	{"dt": "Custom HTML Block", "filters": {"name": "Australian Localisation"}},
@@ -65,8 +65,8 @@ doctype_js = {
 	"Purchase Invoice": "public/js/setup_input_taxed_sales.js",
 	"Purchase Order": "public/js/setup_input_taxed_sales.js",
 	"Purchase Receipt": "public/js/setup_input_taxed_sales.js",
-	"Supplier": "public/js/supplier.js",
-	"Customer": "public/js/customer.js",
+	"Supplier": ["public/js/utils.js", "public/js/supplier.js"],
+	"Customer": ["public/js/utils.js", "public/js/customer.js"],
 	"Employee": "public/js/employee.js",
 	"Bank Statement Import": "public/js/bank_statement_import.js",
 	"Payment Entry": "public/js/payment_entry.js",
