@@ -48,11 +48,18 @@ class AUBASReport(Document):
 				frappe.throw(_("BAS Report found for this period"))
 
 
-@frappe.whitelist()
-def get_gst(name):
+@frappe.whitelist(methods=["POST"])
+def get_gst(name: str):
 	"""
 	Update the BAS Report G labels based on the reporting method
 	"""
+	doc = frappe.get_doc("AU BAS Report", name)
+	doc.check_permission("write")
+
+	frappe.enqueue(update_bas_report, queue="long", name=doc.name)
+
+
+def update_bas_report(name):
 	doc = frappe.get_doc("AU BAS Report", name)
 	doc.bas_updation_datetime = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 

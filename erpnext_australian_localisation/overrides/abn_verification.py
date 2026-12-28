@@ -20,7 +20,11 @@ def fetch_and_update_abn(doctype: str, tax_id: str) -> dict:
 	settings = frappe.get_cached_doc("AU Localisation Settings")
 	guid = settings.get_password("abn_lookup_guid", raise_exception=False)
 	if not guid:
-		frappe.throw(_("Please set ABN Lookup GUID in AU Localisation Settings"))
+		frappe.throw(
+			_(
+				"Please set ABN Lookup GUID in <a href='/desk/au-localisation-settings/' target='_blank'>AU Localisation Settings</a>"
+			)
+		)
 
 	try:
 		response = requests.get(
