@@ -267,7 +267,11 @@ def send_remittance_email_from_pb(docname: str):
 	)
 
 	if not template:
-		frappe.throw(_("Please set a Remittance Advice Template in AU Localisation Settings"))
+		frappe.throw(
+			_(
+				"Please set a Remittance Advice Template in <a href='/desk/au-localisation-settings/' target='_blank'>AU Localisation Settings</a>"
+			)
+		)
 
 	sent = set()
 

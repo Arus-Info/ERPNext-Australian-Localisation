@@ -3,6 +3,7 @@
 
 frappe.ui.form.on("AU Localisation Settings", {
 	refresh(frm) {
+		frm.get_field("abn_lookup_guid").disable_password_checks();
 		let rp = frm.doc.bas_reporting_period;
 		for (let i = 0; i < rp.length; i++) {
 			frappe.call({
