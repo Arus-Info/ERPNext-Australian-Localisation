@@ -3,6 +3,7 @@ from frappe import _
 
 from erpnext_australian_localisation.erpnext_australian_localisation.doctype.payment_batch.payment_batch import (
 	_send_remittance_email,
+	get_primary_contact_email,
 )
 
 
@@ -15,11 +16,7 @@ def check_party_email(docname: str, party_type: str):
 		["party", "party_name"],
 		as_dict=True,
 	)
-	email = frappe.db.get_value(
-		"Contact",
-		{"link_doctype": party_type, "link_name": entry.party, "is_primary_contact": 1},
-		"email_id",
-	)
+	email = get_primary_contact_email(party_type, entry.party)
 	if not email:
 		action = _("Remittance Advice") if party_type == "Supplier" else _("Payment Receipt")
 		frappe.throw(
@@ -44,11 +41,7 @@ def send_payment_receipt(docname: str):
 			)
 		)
 
-	email = frappe.db.get_value(
-		"Contact",
-		{"link_doctype": "Customer", "link_name": doc.party, "is_primary_contact": 1},
-		"email_id",
-	)
+	email = get_primary_contact_email("Customer", doc.party)
 
 	pe_dict = doc.as_dict()
 
@@ -93,11 +86,7 @@ def send_remittance_email(docname: str):
 		"party",
 	)
 
-	email = frappe.db.get_value(
-		"Contact",
-		{"link_doctype": "Supplier", "link_name": party, "is_primary_contact": 1},
-		"email_id",
-	)
+	email = get_primary_contact_email("Supplier", party)
 
 	if email:
 		_send_remittance_email(

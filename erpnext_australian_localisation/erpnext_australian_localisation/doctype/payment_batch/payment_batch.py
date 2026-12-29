@@ -234,6 +234,21 @@ def create_payment_batch_again(doc):
 	return pb.name
 
 
+def get_primary_contact_email(party_type, party):
+	# link_doctype and link_name are in the Dynamic Link child table of Contact
+	emails = frappe.get_all(
+		"Contact",
+		filters=[
+			["Dynamic Link", "link_doctype", "=", party_type],
+			["Dynamic Link", "link_name", "=", party],
+			["Contact", "is_primary_contact", "=", 1],
+		],
+		pluck="email_id",
+		limit=1,
+	)
+	return emails[0] if emails else None
+
+
 @frappe.whitelist()
 def get_missing_email_suppliers(docname: str):
 	no_email = []
@@ -246,11 +261,7 @@ def get_missing_email_suppliers(docname: str):
 	)
 
 	for row in payment_rows:
-		email = frappe.db.get_value(
-			"Contact",
-			{"link_doctype": "Supplier", "link_name": row.party, "is_primary_contact": 1},
-			"email_id",
-		)
+		email = get_primary_contact_email("Supplier", row.party)
 		if not email:
 			no_email.append(row.party_name)
 	return no_email
@@ -276,11 +287,7 @@ def send_remittance_email_from_pb(docname: str):
 	sent = set()
 
 	for row in doc.payment_created:
-		email = frappe.db.get_value(
-			"Contact",
-			{"link_doctype": "Supplier", "link_name": row.party, "is_primary_contact": 1},
-			"email_id",
-		)
+		email = get_primary_contact_email("Supplier", row.party)
 
 		if not email:
 			continue
