@@ -307,7 +307,7 @@ def make_settlement_journal_entry(doc):
 				doc.end_date,
 				doc.company,
 				[setup.account_1a],
-				{"fieldname": "gst_pay_amount", "obtained_by": "credit_minus_debit"},
+				"( - debit_in_account_currency + credit_in_account_currency) as gst_pay_amount",
 			)
 		),
 		precision,
@@ -320,7 +320,7 @@ def make_settlement_journal_entry(doc):
 				doc.end_date,
 				doc.company,
 				[setup.account_1b],
-				{"fieldname": "gst_offset_amount", "obtained_by": "debit_minus_credit"},
+				"(debit_in_account_currency - credit_in_account_currency) as gst_offset_amount",
 			)
 		),
 		precision,
