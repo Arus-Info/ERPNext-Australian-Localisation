@@ -34,8 +34,8 @@ class AUBASReport(Document):
 			"AU BAS Report",
 			filters=[
 				["name", "like", "BAS-" + self.start_date[:4] + "%"],
-				["docstatus", "!=", 2],
 				["company", "=", self.company],
+				["docstatus", "!=", 2]
 			],
 			fields=["start_date", "end_date"],
 		)
