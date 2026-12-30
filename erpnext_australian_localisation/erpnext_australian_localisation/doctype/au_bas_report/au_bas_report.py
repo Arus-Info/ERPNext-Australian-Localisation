@@ -33,9 +33,9 @@ class AUBASReport(Document):
 		this_year = frappe.get_list(
 			"AU BAS Report",
 			filters=[
+				["docstatus", "!=", 2],
 				["name", "like", "BAS-" + self.start_date[:4] + "%"],
 				["company", "=", self.company],
-				["docstatus", "!=", 2]
 			],
 			fields=["start_date", "end_date"],
 		)
