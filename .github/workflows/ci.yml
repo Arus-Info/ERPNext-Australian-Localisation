@@ -98,15 +98,17 @@ jobs:
       - name: Install
         working-directory: /home/runner/frappe-bench
         run: |
-          bench get-app erpnext --branch "$BRANCH"
-          bench get-app erpnext_australian_localisation $GITHUB_WORKSPACE
-          bench get-app payments --branch develop
+          # Studio dependencies are only installed when frappe itself is built, so building
+          # a single app fails here. Skip those builds and build everything once below.
+          bench get-app --skip-assets erpnext --branch "$BRANCH"
+          bench get-app --skip-assets erpnext_australian_localisation $GITHUB_WORKSPACE
+          bench get-app --skip-assets payments --branch develop
           bench setup requirements --dev
+          bench build
           bench new-site --db-root-password root --admin-password admin test_site
           bench --site test_site install-app erpnext
           bench --site test_site install-app payments
           bench --site test_site install-app erpnext_australian_localisation
-          bench build
         env:
           CI: "Yes"
 
